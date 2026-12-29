@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vaidya
 
-## Getting Started
+A gamified, cohort-based AI co-pilot for Indian hospitals, by LiquidMind AI.
 
-First, run the development server:
+This repository is a **high-fidelity UI prototype**. It has no backend: every screen runs on
+synthetic data, and every AI response is prepared content streamed like a model. It is not for
+clinical use.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the site, choose **Try the demo**, and pick a role. "Reset demo" in the role menu (top right)
+puts everything back to the starting state.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm test` | Unit tests for the game engine |
+| `npm run test:e2e` | Playwright smoke test of the demo script (needs the dev server) |
+| `npm run typecheck` | TypeScript check |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What is inside
 
-## Learn More
+- **Walkthrough:** [`docs/walkthrough.md`](docs/walkthrough.md): what was built, a tour of every
+  workspace and the 10-minute demo script.
+- **Spec:** [`docs/spec.md`](docs/spec.md): the full product spec this was built from.
+- **Decisions:** [`docs/decisions.md`](docs/decisions.md): choices made along the way.
 
-To learn more about Next.js, take a look at the following resources:
+## How the code is laid out
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/(marketing)      Landing page
+app/demo             Role picker
+app/(app)/<cohort>   One folder per workspace (doctor, nurse, insurance, ...)
+components/kit       Shared UI pieces (panels, pills, tiles, meters)
+components/ai        AI draft card, Ask Vaidya, citations, scribe, history
+components/game      Levels, missions, badges, league
+components/shell     App shell: sidebar, search, role switcher, toasts
+data/                All mock data, game rules and prepared AI content
+lib/adapters         The only way screens read data (swap these for real services)
+lib/game             Game engine (pure functions, unit-tested)
+lib/store            Client state saved in localStorage
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Screens never import from `/data` for records directly; they call an adapter. In a pilot, the four
+adapters (`knowledge`, `data`, `crawl`, `ai`) are replaced by real services and the screens stay
+as they are.
 
-## Deploy on Vercel
+## Stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Recharts, Framer Motion,
+Zustand, dnd-kit, Playwright.

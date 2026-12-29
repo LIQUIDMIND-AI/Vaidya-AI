@@ -184,7 +184,7 @@ function PatientVersions({ versions, name }: { versions: PatientVersion[]; name:
         </p>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">{v.lang === "en" ? "Kannada and Hindi versions say the same thing." : "The English tab shows the same text in English."}</p>
+        <p className="text-[11px] text-muted-foreground">{v.lang === "en" ? "The other language tabs say the same thing." : "The English tab shows the same text in English."}</p>
         <Button size="sm" variant="ghost" onClick={() => comingSoon(`Printing the patient sheet for ${name}`)}>
           <Printer /> Print patient sheet
         </Button>
