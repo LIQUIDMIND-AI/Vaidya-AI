@@ -42,7 +42,7 @@ work on another. That is the "one source" story.
 | **Patient drawer** | Click any patient name. One record with a timeline that every team writes to. | Everywhere a patient is named |
 | **History** | Every suggestion, edit, approval and rejection for one record: who, when, model label, sources. | "History" button on drafts; full log at `/leadership/audit` |
 | **Scribe** | Simulated ambient listening: a transcript appears, then a structured note draft. | Doctor consult, surgeon operation note, nurse voice charting |
-| **Engine labels** | "TradeGuard engine" and "Dwarpal engine" mark where LiquidMind's existing products sit behind a feature. | Insurance desk, pharmacy, stores |
+| **Engine labels** | "TradeGuard", "Patram", "TariffIQ" and "Dwarpal" engine tags mark where LiquidMind's existing products sit behind a feature. | Insurance desk, pharmacy, procurement, front desk, case workers |
 | **Illustrative tag** | Marks figures invented for the demo. | Dashboards and charts |
 
 ## 4. The game layer
@@ -120,7 +120,7 @@ Never rewarded: patients seen, speed, fewer tests or supplies, clinical decision
 - **Deductions and denials**: six months by reason, insurer and department, the top three fixable
   causes, and an appeal draft per deducted claim.
 
-**Pharmacy (`/pharmacy`), persona Farhan Ali** (TradeGuard and Dwarpal engines)
+**Pharmacy (`/pharmacy`), persona Farhan Ali** (Patram, TariffIQ and Dwarpal engines)
 - **Prescription queue** with safety flags (interaction, dose, allergy, duplicate, look-alike).
   Resolve by confirming with the doctor or overriding with a reason.
 - Stock and expiry, the **procurement and imports desk** (HS codes, vendor screening, documents)
@@ -161,7 +161,7 @@ These links are live in the prototype. Try them by switching roles.
 |---|---|
 | Doctor signs the discharge summary for Ramesh Babu | Case worker's discharge board moves his card forward; the insurance claim card and coding screen show "summary signed"; the patient timeline shows the event |
 | Insurance desk sends a pre-auth | The claim card moves to Sent; the patient timeline shows it for every team |
-| Case worker confirms a discharge | Support gets a bed-cleaning task; when it is done, the bed shows clean in Flow Master |
+| Case worker confirms a discharge | Support gets a bed-cleaning task; when its checklist is done, the bed shows ready in Flow Master |
 | Surgeon scans an implant in OT | The unit shows as used in the Stores implant vault, waiting to be reconciled |
 | Anyone approves, edits, rejects or flags a draft | The event appears in the Leadership audit log at once |
 
@@ -221,3 +221,16 @@ checks). In a pilot each mock adapter is replaced by a real service (the plan in
 Claude on AWS Bedrock, with the hospital database read through an MCP server) and the screens stay
 as they are. See `docs/spec.md` for the target architecture and `docs/decisions.md` for choices
 made during the build.
+
+## 10. What was checked
+
+- `npm test`: 13 unit tests of the game rules pass (10-second rule, edit > approve, flag > approve,
+  streaks, levels, badges, missions).
+- `npm run build`: production build passes for all 50 routes.
+- `npm run test:e2e`: 7 Playwright tests pass against the production build. They cover the
+  pre-auth 70 → 100 with the Clean Claim badge, the doctor's level-up, the signed summary reaching
+  the insurance desk and case worker, Ask Vaidya (cited answer and "not found"), the arena, the
+  leadership dashboard and audit log, and every workspace home opening without an error.
+
+Not yet checked by a person: the Kannada and Hindi text (written by AI; a native speaker should
+read it before a client sees it), Safari, and a full timed run of the demo script on an iPad.

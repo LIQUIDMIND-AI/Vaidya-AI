@@ -83,3 +83,30 @@ test("every workspace home opens without a page error", async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+test("doctor: a reviewed note completes the mission and reaches level 3; a signed summary reaches other teams", async ({ page }) => {
+  await as(page, "ananya", "/doctor/patient/P021");
+  const approve = page.getByTestId("draft-approve").first();
+  await expect(approve).toBeEnabled({ timeout: 30_000 });
+  await page.waitForTimeout(10_500); // the 10-second review rule
+  await approve.click();
+  await page.goto("/profile");
+  await expect(page.getByTestId("profile-level")).toContainText("Level 3");
+
+  await page.goto("/doctor/discharge/P002");
+  const sign = page.getByTestId("draft-approve").first();
+  await expect(sign).toBeEnabled({ timeout: 40_000 });
+  await page.waitForTimeout(10_500);
+  await sign.click();
+  await page.waitForTimeout(500);
+
+  // One source: the insurance desk sees the signed summary on the same patient's claim.
+  await page.addInitScript(() => localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: "suresh" }, version: 0 })));
+  await page.goto("/insurance/coding/CLM-1010");
+  await expect(page.getByText("Summary signed by the doctor today")).toBeVisible();
+  // And the case worker's board no longer waits on the doctor.
+  await page.addInitScript(() => localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: "rahul" }, version: 0 })));
+  await page.goto("/caseworker");
+  await expect(page.getByTestId("discharge-board")).toBeVisible();
+  await expect(page.getByText("Discharge summary not signed")).toHaveCount(0);
+});

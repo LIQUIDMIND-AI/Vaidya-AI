@@ -298,7 +298,7 @@ function GameCluster() {
   return (
     <Link href="/profile" aria-label={`Level ${info.level} ${info.title}, ${g.xp} XP. Open my progress`} className="hidden items-center gap-2.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted md:flex">
       <LevelBadge level={info.level} />
-      <XPBar xp={g.xp} className="w-32 xl:w-40" />
+      <XPBar xp={g.xp} className="w-40 xl:w-44" />
       <StreakFlame streak={g.streak} />
     </Link>
   );

@@ -20,3 +20,5 @@ Short notes on choices that are not obvious from the spec, and why.
 | 14 | **Figures on dashboards are marked "Illustrative".** | They are invented for the demo and must not be read as results. |
 | 15 | **Sending a pre-auth at readiness 100 simulates a first-pass approval.** | Lets the Clean Claim badge be shown without waiting for an insurer. |
 | 16 | **Leadership earns no XP.** | The game is for teams using AI in daily work; leadership sees adoption, value and the league. |
+| 17 | **Apostrophe-escaping lint rule is off.** | UI copy reads better as written; the rule adds no safety. |
+| 18 | **Fonts come from Google Fonts at build time** (`next/font`). | If a build fails with a `next/font` error, it is a network hiccup: run the build again. |

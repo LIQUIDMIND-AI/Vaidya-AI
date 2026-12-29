@@ -64,11 +64,11 @@ export function TypeCounts({ beds, highlight, className }: { beds: Bed[]; highli
         if (!c) return null;
         const pct = Math.round((c.occupied / c.total) * 100);
         return (
-          <div key={t.id} data-type={t.id} className={cn("min-w-0 px-3 py-2 transition-colors", i >= 4 && "max-lg:border-t max-lg:border-border/70", i === 4 && "max-lg:border-l-0", highlight === t.id && "bg-brand-soft/60")}>
+          <div key={t.id} data-type={t.id} className={cn("min-w-0 px-2 py-2 transition-colors", i >= 4 && "max-lg:border-t max-lg:border-border/70", i === 4 && "max-lg:border-l-0", highlight === t.id && "bg-brand-soft/60")}>
             <dt className="truncate text-[11px] font-medium text-muted-foreground">{t.label}</dt>
-            <dd className="mt-0.5 flex items-baseline gap-1">
+            <dd className="mt-0.5 flex items-baseline gap-0.5 whitespace-nowrap">
               <span className="tabular text-[15px] leading-none font-semibold text-foreground">{c.occupied}</span>
-              <span className="tabular text-[11px] text-muted-foreground">/ {c.total}</span>
+              <span className="tabular text-[10.5px] text-muted-foreground">/{c.total}</span>
               <span className={cn("tabular ml-auto inline-flex items-center gap-0.5 text-[11px] font-semibold", c.ready === 0 ? "text-danger" : "text-success")}>
                 <Check aria-hidden strokeWidth={3} className="size-3" />
                 {c.ready}
