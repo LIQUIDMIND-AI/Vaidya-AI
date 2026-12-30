@@ -101,6 +101,17 @@ export default function RolePickerPage() {
           </p>
         </div>
 
+        <Link href="/sim" data-testid="sim-banner" className="group mb-6 flex items-center gap-4 rounded-2xl border border-brand/30 bg-brand-soft/50 p-4 transition-colors hover:border-brand/60">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-primary-foreground">
+            <Icon name="Gamepad2" className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold tracking-tight">New here? Start with the guided simulation</span>
+            <span className="block text-[13px] text-muted-foreground">Step into a doctor's day, one short scene at a time: tasks, AI questions and a training arena.</span>
+          </span>
+          <ArrowRight aria-hidden className="size-4 text-brand transition-transform group-hover:translate-x-0.5" />
+        </Link>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="role-grid">
           {core.map((p, i) => (
             <RoleCard key={p.id} p={p} i={i} onPick={pick} last={mounted && lastId === p.id} />

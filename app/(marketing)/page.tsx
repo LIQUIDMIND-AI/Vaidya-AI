@@ -131,6 +131,9 @@ export default function LandingPage() {
                 <Link href="/demo" data-testid="enter-demo" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-[15px] font-medium text-primary-foreground shadow-lg shadow-brand/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90">
                   Enter demo <ArrowRight className="size-4" />
                 </Link>
+                <Link href="/sim" data-testid="enter-sim" className="inline-flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-6 text-[15px] font-medium transition-all hover:-translate-y-0.5 hover:border-brand/40">
+                  Try the simulation
+                </Link>
                 <a href="#workspaces" className="inline-flex h-12 items-center rounded-xl border border-border bg-card px-5 text-[15px] font-medium transition-colors hover:bg-muted">
                   See what is inside
                 </a>

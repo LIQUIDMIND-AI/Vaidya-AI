@@ -73,6 +73,37 @@ The game exists to build one habit: **check the AI's work.**
 
 Never rewarded: patients seen, speed, fewer tests or supplies, clinical decisions.
 
+## 4a. The guided simulation (`/sim`)
+
+A simpler, more immersive way into Vaidya, separate from the full workspaces. It has its own
+frame (no sidebar) and is reached from the landing page, the role picker, or `/sim`.
+
+1. **Choose a persona (`/sim`)**: "Who are you today?" with four illustrated doctors: Dr Ananya Rao
+   (General Medicine), Dr Arjun Menon (Cardiology), Dr Vikram Shetty (Orthopaedics) and Dr Meenal
+   Kulkarni (Emergency).
+2. **The persona's portal (`/sim/<persona>`)**: who you are (portrait, spoken intro with captions),
+   the day's **operations**, and **Ask Vaidya**.
+3. **Operations**: each persona has three. Two are longer runs of two chapters (eight steps) with
+   a place and time, for example "Morning OPD" or "Heart attack pathway"; the third is a training
+   round. Operations can be taken in any order; chapters inside one unlock in order.
+4. **Chapters** are of three kinds: *operational tasks* (an AI draft to check and sign), *AI
+   queries and PDFs* (ask, open the source, judge the answer) and *training arena* (find the
+   planted error). Each has four steps: Situation (facts revealed one card at a time), then
+   Reflection / Ask Vaidya / Spot the error, then Decision (three options, each with its own
+   outcome), then Debrief (XP earned, the takeaway, the source).
+5. **Ask Vaidya in the portal** is grounded in two places and labels every answer with which one:
+   - **Hospital documents**: the same cited answers as the main app, with source chips that open
+     the document at the cited page with the passage highlighted.
+   - **Hospital database**: the answer plus the table and rows it read, with the time of reading.
+   - Anything else: "not found in any source", never a guess. You can type your own question.
+6. **Training arena (`/sim/arena`)**: quick "does the source support it?" rounds, the training
+   rounds, the level ladder and the XP rules.
+
+Content lives in `data/sim.ts` (personas, operations, chapters, database answers), progress in
+`lib/store/sim.ts` (localStorage key `vaidya:sim`, cleared by Reset demo), screens in
+`components/sim` and `app/sim`. Portraits are drawn in SVG in `components/sim/portrait.tsx`; the
+intro uses the browser's own speech voice. Smoke test: `e2e/sim.spec.ts`.
+
 ## 5. Tour of the workspaces
 
 ### Core workspaces
