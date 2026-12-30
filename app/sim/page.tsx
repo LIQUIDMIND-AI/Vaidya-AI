@@ -9,14 +9,13 @@ import { ArrowRight, Check, Clock3, Database, FileText, Swords } from "lucide-re
 import { Bar, TrackIcon, useXp } from "@/components/sim/chrome";
 import { Portrait } from "@/components/sim/portrait";
 import { HOSPITAL } from "@/data/personas";
-import { TRACKS, simPersonas, type SimPersona, type Track } from "@/data/sim";
+import { TRACKS, shortName, simPersonas, type PersonaGroup, type SimPersona, type Track } from "@/data/sim";
 import { personaProgress, useHydrated, useSim } from "@/lib/store/sim";
 
 function PersonaCard({ p, i }: { p: SimPersona; i: number }) {
   const hydrated = useHydrated();
   const runs = useSim((s) => s.runs);
   const pr = personaProgress(p, hydrated ? runs : {});
-  const first = p.name.replace(/^Dr /, "").split(" ")[0];
   return (
     <motion.li initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.07 * i, ease: "easeOut" }}>
       <Link href={`/sim/${p.id}`} data-testid={`persona-${p.id}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:border-brand/50 hover:shadow-xl hover:shadow-brand/10">
@@ -45,7 +44,7 @@ function PersonaCard({ p, i }: { p: SimPersona; i: number }) {
             <Bar value={(pr.done / pr.total) * 100} className="flex-1" />
           </div>
           <span className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors group-hover:bg-primary/85">
-            {pr.started ? "Continue" : "Enter"} as Dr {first} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            {pr.started ? "Continue" : "Enter"} as {shortName(p)} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </span>
         </div>
       </Link>
@@ -66,17 +65,25 @@ export default function SimHome() {
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Who are you today?</h1>
           <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed opacity-90">
-            Choose a doctor and step into their day. The AI drafts the work and answers from the hospital&apos;s own sources. You check it, question it and decide.
+            Choose a role and step into their day. The AI drafts the work and answers from the hospital&apos;s own sources. You check it, question it and decide.
           </p>
         </div>
       </section>
 
       <div className="mx-auto w-full max-w-6xl px-5 pb-10">
-        <ul className="relative -mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="persona-grid">
-          {simPersonas.map((p, i) => (
-            <PersonaCard key={p.id} p={p} i={i} />
-          ))}
-        </ul>
+        {(["Doctors", "Hospital teams"] as PersonaGroup[]).map((g, gi) => {
+          const list = simPersonas.filter((p) => p.group === g);
+          return (
+            <div key={g} className={gi === 0 ? "relative -mt-16" : "mt-8"}>
+              {gi > 0 && <h2 className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">Nursing, pharmacy and insurance</h2>}
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid={gi === 0 ? "persona-grid" : "team-grid"}>
+                {list.map((p, i) => (
+                  <PersonaCard key={p.id} p={p} i={i + gi * 4} />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
 
         <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <h2 className="text-lg font-semibold tracking-tight">What you will find inside each persona</h2>

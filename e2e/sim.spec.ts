@@ -125,6 +125,16 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   await page.goto("/sim");
   await expect(page.getByTestId("persona-ananya")).toContainText("Complete");
   await expect(page.getByTestId("persona-arjun")).toContainText("Enter as Dr Arjun");
+  await expect(page.getByTestId("team-grid").getByRole("link")).toHaveCount(3);
+  await expect(page.getByTestId("persona-mary")).toContainText("Enter as Sister Mary");
+  await snap(page, "chooser-after");
+
+  // A non-doctor persona: the insurance desk, with its own operations and database answers.
+  await page.getByTestId("persona-suresh").click();
+  await expect(page.getByTestId("op-preauth")).toContainText("Pre-authorisations");
+  await page.getByTestId("suggest-db").first().click();
+  await expect(page.getByTestId("db-source").first()).toContainText("Claims board");
+  await snap(page, "portal-suresh");
 
   // Arena practice: one round, answered correctly (card 1 is supported).
   await page.goto("/sim/arena");
@@ -138,6 +148,22 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
 
   expect(errors).toEqual([]);
 });
+
+for (const id of ["mary", "farhan", "suresh"]) {
+  test(`simulation: every operation of ${id} plays through`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    for (const start of [1, 3, 5]) {
+      await page.goto(`/sim/${id}/${start}`);
+      await playScene(page, start === 1 ? `${id}-ops` : undefined);
+      if (start < 5) await playScene(page);
+      await expect(page.getByTestId("operation-complete")).toBeVisible();
+    }
+    await page.goto(`/sim/${id}`);
+    await expect(page.getByTestId("persona-progress")).toContainText("5 of 5 chapters");
+    expect(errors).toEqual([]);
+  });
+}
 
 test("simulation: entry points from the landing page and role picker", async ({ page }) => {
   await page.goto("/");

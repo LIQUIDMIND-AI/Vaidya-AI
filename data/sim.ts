@@ -1,5 +1,5 @@
 // SIM-01: scripted content for the Vaidya simulation (/sim). Everything here is synthetic.
-// Four doctor personas, five scenes each. Every scene belongs to one of three tracks:
+// Seven personas (four doctors, a nurse, a pharmacist and the insurance desk), five scenes each. Every scene belongs to one of three tracks:
 //   ops   = an operational task where an AI draft needs a doctor's check
 //   ai    = asking Vaidya a question, or reading a PDF through it, and checking the source
 //   arena = a training round: find the planted error in an AI draft
@@ -46,8 +46,11 @@ export interface SimScene {
   debrief: { takeaway: string; points: string[]; source: string };
 }
 
+export type PersonaGroup = "Doctors" | "Hospital teams";
+
 export interface SimPersona {
   id: string;
+  group: PersonaGroup;
   name: string;
   role: string;
   department: string;
@@ -122,6 +125,7 @@ export const simPersonas: SimPersona[] = [
   // ------------------------------------------------------------------ General Medicine
   {
     id: "ananya",
+    group: "Doctors",
     name: "Dr Ananya Rao",
     role: "Consultant, General Medicine",
     department: "General Medicine",
@@ -342,6 +346,7 @@ export const simPersonas: SimPersona[] = [
   // ------------------------------------------------------------------ Cardiology
   {
     id: "arjun",
+    group: "Doctors",
     name: "Dr Arjun Menon",
     role: "Interventional Cardiologist",
     department: "Cardiology",
@@ -561,6 +566,7 @@ export const simPersonas: SimPersona[] = [
   // ------------------------------------------------------------------ Orthopaedic surgery
   {
     id: "vikram",
+    group: "Doctors",
     name: "Dr Vikram Shetty",
     role: "Orthopaedic Surgeon",
     department: "Orthopaedics",
@@ -779,6 +785,7 @@ export const simPersonas: SimPersona[] = [
   // ------------------------------------------------------------------ Emergency medicine
   {
     id: "meenal",
+    group: "Doctors",
     name: "Dr Meenal Kulkarni",
     role: "Emergency Physician",
     department: "Emergency",
@@ -995,6 +1002,662 @@ export const simPersonas: SimPersona[] = [
       },
     ],
   },
+
+  // ------------------------------------------------------------------ Nursing
+  {
+    id: "mary",
+    group: "Hospital teams",
+    name: "Sister Mary Thomas",
+    role: "Staff Nurse, Ward 3B",
+    department: "Nursing",
+    icon: "BedDouble",
+    blurb: "Twelve patients, a medicine round and a handover. The AI charts and drafts, and the bedside check stays with you.",
+    facts: [
+      ["Role", "Staff nurse"],
+      ["Experience", "11 years"],
+      ["Today", "12 patients on the morning shift"],
+      ["Works with", "Doctors, pharmacy, the next shift"],
+      ["Uses Vaidya for", "Voice charting, medicine round, handover"],
+      ["Location", "Sunrise Hospital, Bengaluru"],
+    ],
+    profile: [
+      "Sister Mary looks after twelve patients on Ward 3B. Most of her writing used to happen after the shift ended.",
+      "Vaidya now charts what she says at the bedside and drafts the handover. In this simulation she practises the checks that only the nurse at the bedside can make.",
+    ],
+    intro: [
+      "Hello, I am Sister Mary Thomas, a staff nurse on Ward 3B at Sunrise Hospital.",
+      "I look after twelve patients on the morning shift, and Vaidya charts what I say at the bedside.",
+      "In these scenes you will do my medicine round and my handover. Check what the screen says against the patient in front of you.",
+    ],
+    voice: "f",
+    operations: [
+      { id: "meds", title: "Morning medicine round", summary: "A bedside scan that does not match, and a high-alert medicine that needs a second check.", place: "Ward 3B", time: "8:00 am", icon: "Pill", count: 2 },
+      { id: "handover", title: "Handover at shift change", summary: "A drafted handover that missed a change, and a voice note that was heard wrongly.", place: "Ward 3B nurses' station", time: "1:45 pm", icon: "ClipboardList", count: 2 },
+      { id: "arena", title: "Training round", summary: "Practice: find the planted mistake in a handover note.", place: "Training arena", time: "Any time", icon: "Swords", count: 1 },
+    ],
+    askDocs: [
+      "What checks are needed before giving a high-alert medicine?",
+      "How often should I score a patient for fall risk?",
+      "Can I take a verbal order from a doctor over the phone?",
+    ],
+    askDb: [
+      { q: "Which medicines are due on my ward in the next hour?", keywords: ["medicines", "due", "ward", "hour", "round"], answer: "Nine doses for seven patients are due before 9:00 am. Two are high-alert medicines that need a second nurse.", table: { name: "Medication chart, Ward 3B", asOf: "8:00 am today", columns: ["Bed", "Patient", "Due", "Note"], rows: [["5", "Lakshmi Bai, 66", "8:00 am", "Insulin, high-alert"], ["6", "Lakshmi Devi, 62", "8:00 am", "Tablets"], ["9", "Sharada Rao, 74", "8:30 am", "Infusion, high-alert"], ["Others", "4 patients", "by 9:00 am", "6 routine doses"]] } },
+      { q: "Which of my patients have a fall risk score that is overdue?", keywords: ["fall", "risk", "score", "overdue", "patients"], answer: "Two patients have not been scored this shift. One of them started a new sedative at noon.", table: { name: "Nursing chart, Ward 3B", asOf: "1:40 pm today", columns: ["Bed", "Patient", "Last scored", "Note"], rows: [["9", "Sharada Rao, 74", "6:00 am", "New sedative at 12:10 pm"], ["3", "Joseph D'Souza, 81", "6:15 am", ""]] } },
+    ],
+    scenes: [
+      {
+        id: "scan-mismatch",
+        track: "ops",
+        title: "The scan that did not match",
+        tag: "Medicine round",
+        headline: "The screen says one patient, the wristband another",
+        intro: "You are at bed 5 with the 8:00 am medicines. The round list on your tablet says this bed is Lakshmi Devi. You scan the wristband before giving anything.",
+        briefing: "Compare the round list with the wristband scan and work out which one is right.",
+        revealLabel: "See the next part",
+        reveals: [
+          { label: "AI round list", title: "Bed 5, due at 8:00 am", tone: "ai", rows: [["Patient", "Lakshmi Devi, 62"], ["Medicine", "Blood pressure tablet and a diabetes tablet"], ["Source", "Bed list at 10:00 pm yesterday"]] },
+          { label: "Wristband scan", title: "Does not match", tone: "alert", rows: [["Wristband", "Lakshmi Bai, 66"], ["Hospital number", "Different from the round list"], ["Her 8:00 am medicine", "Insulin before breakfast"]] },
+          { label: "Night shift note", title: "Beds 5 and 6 were swapped", body: "At 2:00 am Lakshmi Bai was moved to bed 5, nearer the nurses' station. The move was written in the night register but not entered in the bed system." },
+          { label: "The patient", title: "Awake and waiting", body: "She says: \"Sister, the tablets, I am ready.\" Her breakfast tray has just arrived." },
+        ],
+        step2: { kind: "reflect", lead: "Two patients with nearly the same name, and a list built from last night's beds.", prompt: "Why is the wristband checked every time, even when you know the patient well?" },
+        decision: {
+          question: "What do you do at bed 5?",
+          options: [
+            { text: "Stop. Confirm her name and hospital number with her and the wristband, give what is charted for her, and correct the bed in the system.", grade: "best", outcome: "Lakshmi Bai gets her insulin before breakfast and Lakshmi Devi gets her tablets at bed 6. With the bed corrected, the round list and the doctor's notes follow the right patient." },
+            { text: "Give the tablets on the list. The list is made from the doctor's orders.", grade: "poor", outcome: "The wrong patient receives a blood pressure and a diabetes tablet, and her own insulin is missed. The error is found at the 10:00 am sugar check." },
+            { text: "Skip bed 5 for now and come back after the round.", grade: "ok", outcome: "Nothing wrong is given, but her insulin is 40 minutes late and her breakfast goes cold. The bed system is still wrong for the next nurse." },
+          ],
+        },
+        debrief: {
+          takeaway: "The list tells you what is planned. The wristband tells you who is in front of you.",
+          points: ["Two identifiers, every time: name and hospital number.", "A mismatch is the scan working, so stop and find the cause.", "Fix the record as well, so the next person does not meet the same trap."],
+          source: "Management of Medication (MOM) standards, patient identification before administration",
+        },
+      },
+      {
+        id: "high-alert",
+        track: "ai",
+        title: "Ask about the second check",
+        tag: "Hospital standard",
+        headline: "A high-alert medicine and a busy ward",
+        intro: "The infusion for bed 9 is on the high-alert list. Your colleague is in the middle of a dressing, and a student nurse asks whether the scan on the tablet counts as the second check.",
+        briefing: "Ask Vaidya what the standard requires and who is free to help.",
+        revealLabel: "See what you have",
+        reveals: [
+          { label: "The question", title: "From Anu, student nurse", body: "Sister, the tablet has already checked the medicine with the scan. Is that not the second check?" },
+          { label: "Medication chart", title: "Bed 9, due at 8:30 am", rows: [["Medicine", "An infusion on the high-alert list"], ["Ordered by", "Dr Ananya Rao"], ["Second check", "Not yet recorded"]] },
+        ],
+        step2: {
+          kind: "ask",
+          lead: "Ask at least one question. Open the source to read the paragraph.",
+          items: [
+            { q: "What checks are needed before a high-alert medicine?", verdict: "supported", answer: "Two qualified staff independently check the patient, medicine, dose, rate and route before every dose, and both sign the chart.", source: { doc: "Hospital Formulary and High-alert Medicines List", ref: "High-alert medicines, double check", quote: "Two qualified staff independently check the patient, medicine, dose, rate and route before every dose. Both sign the chart." } },
+            { q: "Does the barcode scan count as the second check?", verdict: "notfound", answer: "I could not find anything in the hospital's documents that lets a scan replace the second person. The standard asks for two qualified staff." },
+            { q: "Which qualified nurse is free to do a second check now?", verdict: "supported", answer: "Sister Reena, the ward in-charge, is at the nurses' station with no task in progress.", source: { db: true, doc: "Hospital database, ward task board", ref: "Ward 3B, staff on duty", quote: "Sister Reena (in-charge): available. Sister Jaya: dressing, bed 2, about 15 minutes." } },
+          ],
+        },
+        decision: {
+          question: "The infusion is due in ten minutes. What do you do?",
+          options: [
+            { text: "Ask the in-charge to do an independent check at the bedside, and both of you sign.", grade: "best", outcome: "The infusion starts at 8:32 am with two signatures. The student has seen why a scan and a second person are different checks." },
+            { text: "Start it now and get the second signature after the dressing is finished.", grade: "poor", outcome: "The second nurse signs for a check she did not make. If the rate had been wrong, nobody would have seen it before it ran." },
+            { text: "Wait for your colleague to finish the dressing.", grade: "ok", outcome: "The check is done properly, but the infusion starts 20 minutes late when another qualified nurse was free." },
+          ],
+        },
+        debrief: {
+          takeaway: "A scan confirms the medicine. A second nurse confirms the whole decision, and neither replaces the other.",
+          points: ["Vaidya did not stretch the rule to fit the moment.", "The task board is a database answer: it showed who was free.", "A signature means the check was made, at the time, by that person."],
+          source: "Hospital Formulary and High-alert Medicines List, double check",
+        },
+      },
+      {
+        id: "sbar-handover",
+        track: "ops",
+        title: "The handover draft",
+        tag: "Shift change",
+        headline: "A neat handover that is four hours old in one place",
+        intro: "The afternoon nurse has arrived. Vaidya has drafted a handover for each of your twelve patients from the chart. You are reading the one for bed 9 together.",
+        briefing: "Compare the draft with what changed for this patient since the morning.",
+        revealLabel: "See the next part",
+        reveals: [
+          { label: "Patient", title: "Bed 9: Sharada Rao, 74", rows: [["Admitted for", "Chest infection, improving"], ["Mobility", "Walks to the toilet with a stick"], ["Family", "Daughter visits in the evening"]] },
+          { label: "AI draft", title: "Handover for bed 9", tone: "ai", rows: [["Situation", "Stable, on an infusion until 4:00 pm"], ["Background", "Chest infection, day 3"], ["Assessment", "Fall risk: low (scored at 6:00 am)"], ["Recommendation", "Continue care, encourage walking"]] },
+          { label: "Medication chart", title: "Added at 12:10 pm", tone: "alert", rows: [["New medicine", "A sedative for poor sleep, first dose given"], ["Ordered by", "Dr Ananya Rao at the noon round"]] },
+          { label: "What you saw", title: "At 1:30 pm", body: "She was drowsy and held the bed rail to stand. The fall risk score has not been repeated since 6:00 am." },
+        ],
+        step2: { kind: "reflect", lead: "The draft is accurate about 6:00 am.", prompt: "Which changes during a shift should make you re-check what a drafted handover says?" },
+        decision: {
+          question: "How do you hand over bed 9?",
+          options: [
+            { text: "Repeat the fall risk score now, update the draft with the sedative and the new score, then acknowledge it together.", grade: "best", outcome: "The score is now high. She gets a yellow band, rails up and help to the toilet, and the afternoon nurse starts the shift knowing why." },
+            { text: "Acknowledge the draft and tell the afternoon nurse about the sedative.", grade: "ok", outcome: "She remembers for bed 9. The written handover still says low risk and encourages walking, which is what the night nurse will read." },
+            { text: "Acknowledge the draft as written. The score is in the chart.", grade: "poor", outcome: "At 5:00 pm she walks to the toilet alone, as the handover encourages, and falls. The score in the chart was eleven hours old." },
+          ],
+        },
+        debrief: {
+          takeaway: "A handover is only as current as its oldest fact. Re-score when the patient changes.",
+          points: ["A new sedative is a reason to repeat the fall risk score.", "The draft showed the time of the score: 6:00 am.", "What is written is what the next two shifts will follow."],
+          source: "Fall Risk Assessment and Prevention SOP, reassessment after sedation",
+        },
+      },
+      {
+        id: "voice-chart",
+        track: "ai",
+        title: "The voice note",
+        tag: "Voice charting",
+        headline: "What you said, and what was charted",
+        intro: "Before you leave, the doctor on call asks about bed 9's blood pressure at noon. You charted it by voice at the bedside. You ask Vaidya to read it back.",
+        briefing: "Ask Vaidya what was charted, and compare it with what was heard.",
+        revealLabel: "See what you have",
+        reveals: [
+          { label: "The question", title: "From Dr Nikhil, on call", body: "Sister, what was her blood pressure at noon? I am deciding about the evening dose." },
+          { label: "Your memory", title: "At the bedside, 12:00 pm", body: "You remember saying it was on the higher side. The ward was noisy: the food trolley was passing." },
+        ],
+        step2: {
+          kind: "ask",
+          lead: "Ask at least one question. Open the source to see what was heard.",
+          items: [
+            { q: "What blood pressure was charted for bed 9 at 12:00 pm?", verdict: "mismatch", answer: "The chart shows 115/90 at 12:00 pm.", source: { db: true, doc: "Hospital database, voice charting log", ref: "Bed 9, 12:00 pm entry", quote: "Heard: \"B P one fifty over ninety\". Charted: 115/90. Confirmed by nurse: no (auto-saved after 60 seconds)." } },
+            { q: "How often should fall risk be scored?", verdict: "supported", answer: "Once in every shift, and again after a fall, surgery or sedation, a transfer, or a change in condition.", source: { doc: "Fall Risk Assessment and Prevention", ref: "Reassessment", quote: "Score once in every shift. Repeat after any fall, after surgery or sedation, on transfer between units, and whenever the patient's condition changes." } },
+            { q: "Should her evening blood pressure tablet be given earlier?", verdict: "notfound", answer: "I could not find this in the hospital's documents. Changing the time of a medicine is the doctor's decision. Please ask Dr Nikhil." },
+          ],
+        },
+        decision: {
+          question: "The log heard 150/90 and charted 115/90. What do you do?",
+          options: [
+            { text: "Correct the entry to what was said, tell the doctor the right value, and report the charting error.", grade: "best", outcome: "The doctor decides with 150/90. The report shows that entries were being saved without the nurse's confirmation, and that setting is changed." },
+            { text: "Read out 115/90. It is what the chart says.", grade: "poor", outcome: "The doctor holds the evening dose on a number that was never measured." },
+            { text: "Take a fresh reading and give that instead.", grade: "ok", outcome: "The doctor gets a true current value. The wrong noon entry stays in the chart, and nobody learns why it happened." },
+          ],
+        },
+        debrief: {
+          takeaway: "Voice charting saves time only when each entry is confirmed. Check the numbers it heard.",
+          points: ["Fifty and fifteen sound alike, most of all on a noisy ward.", "The log keeps what was heard next to what was charted.", "An unconfirmed entry should not be saved as fact."],
+          source: "Vaidya voice charting: every entry is confirmed by the nurse",
+        },
+      },
+      {
+        id: "arena-handover",
+        track: "arena",
+        title: "Arena: the handover note",
+        tag: "Practice round",
+        headline: "One line in this handover is wrong",
+        intro: "This is a practice round. You gave a bedside handover aloud and Vaidya wrote it up. One line does not match what you said.",
+        briefing: "Read what was said at the bedside, then find the line in the draft that does not match.",
+        revealLabel: "See what was said",
+        reveals: [
+          { label: "At the bedside", title: "What you said", body: "\"He is posted for surgery tomorrow morning. Nil by mouth from midnight. Fluids are running at 75 ml an hour.\"" },
+          { label: "At the bedside", title: "And then", body: "\"He is allergic to latex, so the theatre has been told. The consent form is still to be signed.\"" },
+        ],
+        step2: {
+          kind: "inspect",
+          lead: "Select the line that does not match what was said.",
+          draftTitle: "AI draft: nursing handover",
+          lines: [
+            { label: "Situation", text: "Posted for surgery tomorrow morning." },
+            { label: "Diet", text: "Normal diet. Encourage oral fluids overnight." },
+            { label: "Fluids", text: "Intravenous fluids at 75 ml per hour." },
+            { label: "Allergy", text: "Latex. Theatre informed." },
+            { label: "Pending", text: "Consent form to be signed." },
+          ],
+          errorIndex: 1,
+          why: "You said nil by mouth from midnight. The draft says a normal diet with fluids overnight.",
+        },
+        decision: {
+          question: "You found it. How do you handle the draft?",
+          options: [
+            { text: "Flag it as an AI error with the reason, correct the line, then acknowledge with the next nurse.", grade: "best", outcome: "The night nurse keeps him nil by mouth and the surgery goes ahead on time. The flag is reviewed with other diet instructions the draft got wrong." },
+            { text: "Correct the line and acknowledge without flagging.", grade: "ok", outcome: "The handover is right. The pattern is not reported." },
+            { text: "Acknowledge it. The night nurse knows surgical patients are kept nil by mouth.", grade: "poor", outcome: "A relief nurse covers the night and follows the written handover. He is given tea at 5:00 am and the surgery is postponed." },
+          ],
+        },
+        debrief: {
+          takeaway: "Instructions that restrict something are the ones to read first: nil by mouth, bed rest, allergies.",
+          points: ["The person reading the handover may not know the patient.", "A flag with a reason helps every later draft."],
+          source: "Clinical handover SOP, SBAR format",
+        },
+      },
+    ],
+  },
+
+  // ------------------------------------------------------------------ Pharmacy
+  {
+    id: "farhan",
+    group: "Hospital teams",
+    name: "Farhan Ali",
+    role: "Senior Pharmacist",
+    department: "Pharmacy",
+    icon: "Pill",
+    blurb: "A queue at the counter and a store behind it. Flags, substitutions and recalls all pass through your hands.",
+    facts: [
+      ["Role", "Senior pharmacist"],
+      ["Experience", "14 years"],
+      ["Today", "210 prescriptions, 1 recall notice"],
+      ["Works with", "Doctors, nurses, central stores"],
+      ["Uses Vaidya for", "Safety flags, stock, recall tracing"],
+      ["Location", "Sunrise Hospital, Bengaluru"],
+    ],
+    profile: [
+      "Farhan runs the hospital pharmacy counter and its store. Every prescription in the hospital passes his team.",
+      "Vaidya flags interactions, reads supplier papers and traces batches. In this simulation he practises deciding what a flag or a list is worth before acting on it.",
+    ],
+    intro: [
+      "Hello, I am Farhan Ali, the senior pharmacist at Sunrise Hospital.",
+      "My team dispenses about two hundred prescriptions a day, and Vaidya flags the ones that need a second look.",
+      "In these scenes you will stand at my counter. Decide what each flag and each list is worth before you act on it.",
+    ],
+    voice: "m",
+    operations: [
+      { id: "queue", title: "The prescription queue", summary: "A prescription flagged for an interaction, and a strength that is out of stock.", place: "Pharmacy counter", time: "11:15 am", icon: "ClipboardPlus", count: 2 },
+      { id: "stock", title: "Stock and recalls", summary: "A batch recall with a gap in the records, and a supplier invoice read by the AI.", place: "Pharmacy store", time: "3:30 pm", icon: "Radar", count: 2 },
+      { id: "arena", title: "Training round", summary: "Practice: find the planted mistake on a dispensing label.", place: "Training arena", time: "Any time", icon: "Swords", count: 1 },
+    ],
+    askDocs: [
+      "Can warfarin be given with a painkiller like diclofenac?",
+      "How should look-alike, sound-alike medicines be stored?",
+      "When can I substitute a brand with another generic brand?",
+    ],
+    askDb: [
+      { q: "Which prescriptions in the queue have a safety flag?", keywords: ["prescriptions", "queue", "flag", "safety", "flagged"], answer: "Three of the fourteen waiting prescriptions carry a flag. One is an interaction that needs the prescriber.", table: { name: "Prescription queue", asOf: "11:15 am today", columns: ["Token", "Patient", "Flag", "Needs"], rows: [["P-118", "Govind Rao, 68", "Interaction", "Prescriber"], ["P-121", "Meena Pai, 34", "Look-alike name", "Read back"], ["P-124", "Abdul Khan, 57", "Duplicate", "Pharmacist review"]] } },
+      { q: "Which stock items expire in the next 60 days?", keywords: ["stock", "expire", "expiry", "days", "items"], answer: "Four items expire within 60 days. One of them has more stock than will be used in that time.", table: { name: "Pharmacy stock", asOf: "3:30 pm today", columns: ["Item", "Batch", "Expires in", "Stock"], rows: [["Antibiotic injection", "A-3310", "21 days", "40 vials"], ["Eye drops", "E-0912", "34 days", "18 bottles"], ["Antacid syrup", "S-5521", "47 days", "260 bottles (slow moving)"], ["Vitamin tablets", "V-2208", "58 days", "30 strips"]] } },
+    ],
+    scenes: [
+      {
+        id: "rx-interaction",
+        track: "ops",
+        title: "The flagged prescription",
+        tag: "Prescription queue",
+        headline: "A flag, a queue and a patient in pain",
+        intro: "Fourteen people are waiting. The next prescription is for Mr Govind Rao, who has come from the Orthopaedics OPD with knee pain. Vaidya has put a red flag on it.",
+        briefing: "Read the prescription against his medicine history and decide what the flag needs.",
+        revealLabel: "See the next part",
+        reveals: [
+          { label: "Prescription", title: "From Orthopaedics OPD, today", rows: [["Patient", "Govind Rao, 68, male"], ["Prescribed", "An anti-inflammatory painkiller, twice daily for 7 days"], ["Prescriber", "Orthopaedics registrar"]] },
+          { label: "Patient record", title: "Regular medicines", tone: "alert", rows: [["Warfarin", "Daily, from the Cardiology clinic"], ["Last blood test", "Within range, 3 weeks ago"]] },
+          { label: "Vaidya flag", title: "Interaction: warfarin with an anti-inflammatory painkiller", tone: "alert", body: "The formulary advises avoiding this combination because of the bleeding risk. This check is rule-based, not AI. The flag is advice for the prescriber, who decides." },
+          { label: "At the counter", title: "The patient", body: "\"The doctor has already seen me. Please give it quickly, my knee is hurting.\"" },
+        ],
+        step2: { kind: "reflect", lead: "The prescription is valid. The flag is also correct.", prompt: "Who can resolve an interaction flag, and what should the record show afterwards?" },
+        decision: {
+          question: "What do you do with this prescription?",
+          options: [
+            { text: "Call the prescriber, record what is agreed and by whom, then dispense that.", grade: "best", outcome: "The registrar had not seen the warfarin and changes the painkiller. The call takes three minutes and the change is recorded against the flag." },
+            { text: "Override the flag with the reason \"seen by doctor\" and dispense.", grade: "poor", outcome: "The reason says the doctor knew, which nobody checked. The patient returns in ten days with bleeding gums." },
+            { text: "Refuse to dispense and send him back to the OPD.", grade: "ok", outcome: "Nothing unsafe is given, but a 68-year-old in pain walks back across the hospital for something one phone call would have settled." },
+          ],
+        },
+        debrief: {
+          takeaway: "A flag starts a conversation with the prescriber. It is neither an order to refuse nor a box to click through.",
+          points: ["The prescriber decides, and the pharmacist makes sure they decide with the facts.", "An override reason is a statement that will be read later: make it true.", "A phone call is usually the fastest safe route."],
+          source: "Hospital Formulary, interaction advice for warfarin",
+        },
+      },
+      {
+        id: "substitution",
+        track: "ai",
+        title: "Ask the formulary",
+        tag: "Hospital formulary",
+        headline: "The right medicine, the wrong strength on the shelf",
+        intro: "The next prescription is for a blood pressure tablet in the 5 mg strength. A trainee says the shelf is empty and suggests giving two of the 2.5 mg tablets.",
+        briefing: "Ask Vaidya what the formulary allows and what the stock system shows.",
+        revealLabel: "See what you have",
+        reveals: [
+          { label: "The question", title: "From Sana, trainee pharmacist", body: "Sir, 5 mg is finished. Two 2.5 mg tablets are the same thing. Shall I give that and write it on the cover?" },
+          { label: "Prescription", title: "From General Medicine OPD", rows: [["Medicine", "A blood pressure tablet, 5 mg"], ["Dose", "One tablet daily for 30 days"], ["Prescriber", "Dr Ananya Rao"]] },
+        ],
+        step2: {
+          kind: "ask",
+          lead: "Ask at least one question. Open the source to read the rule.",
+          items: [
+            { q: "When can I substitute one brand for another?", verdict: "supported", answer: "You may dispense any formulary brand of the same generic, strength and dosage form, and record the brand and batch dispensed.", source: { doc: "Hospital Formulary and High-alert Medicines List", ref: "Generic substitution", quote: "Any formulary brand of the same generic, strength and dosage form may be dispensed. Record the brand and batch dispensed." } },
+            { q: "Do we have the 5 mg strength anywhere in the hospital?", verdict: "supported", answer: "Not at the counter. The store shows 6 strips of 5 mg received this morning and not yet shelved.", source: { db: true, doc: "Hospital database, pharmacy stock", ref: "Item stock by location", quote: "5 mg: counter 0 strips, store 6 strips (received today, not shelved). 2.5 mg: counter 14 strips." } },
+            { q: "Can I give two 2.5 mg tablets in place of one 5 mg?", verdict: "notfound", answer: "I could not find this in the formulary. Substitution covers the same strength only. A change of strength or number of tablets needs the prescriber." },
+          ],
+        },
+        decision: {
+          question: "What do you tell the trainee?",
+          options: [
+            { text: "Bring the 5 mg strips from the store and dispense as prescribed. A change of strength would need the doctor.", grade: "best", outcome: "The patient gets what was prescribed, five minutes later. The trainee learns to check stock by location before changing anything." },
+            { text: "Give two 2.5 mg tablets and write the instruction on the cover.", grade: "poor", outcome: "The label says one tablet daily and the cover says two. The patient takes one, and her blood pressure is high at the next visit." },
+            { text: "Tell the patient it is out of stock and to buy it outside.", grade: "ok", outcome: "She gets the right strength elsewhere. The stock she needed was thirty metres away." },
+          ],
+        },
+        debrief: {
+          takeaway: "Same generic, same strength, same form is a substitution. Anything else is a new prescription decision.",
+          points: ["The stock answer came from the database and changed the whole question.", "Vaidya would not extend the rule beyond what the formulary says.", "The label and the instruction must say the same thing."],
+          source: "Hospital Formulary and High-alert Medicines List, generic substitution",
+        },
+      },
+      {
+        id: "recall-trace",
+        track: "ops",
+        title: "The recall tracer",
+        tag: "Batch recall",
+        headline: "A list of six, and two hours with no records",
+        intro: "A supplier has recalled one batch of an injection. Vaidya's recall tracer has searched the dispensing records and produced the list of patients who received it. The medical director wants the list in an hour.",
+        briefing: "Check whether the dispensing records cover every day the batch was in use.",
+        revealLabel: "See the next part",
+        reveals: [
+          { label: "Recall notice", title: "Batch J-4471, an antibiotic injection", rows: [["Reason", "Possible particles seen in some vials"], ["Action", "Stop use, quarantine, inform treating doctors"], ["In use here", "From the 3rd to the 19th of this month"]] },
+          { label: "AI tracer", title: "Patients who received batch J-4471", tone: "ai", rows: [["Found", "6 patients, 23 doses"], ["Wards", "3B, 4A and the ICU"], ["Records searched", "Electronic dispensing log"]] },
+          { label: "Pharmacy register", title: "System downtime on the 11th", tone: "alert", rows: [["From", "2:00 pm to 4:10 pm"], ["During downtime", "Dispensing written in the paper register"], ["Entered later", "Not marked as done"]] },
+          { label: "From the director's office", title: "Dr Meera Iyer", body: "Farhan, please send me the patient list as soon as you have it. The doctors are waiting to review them." },
+        ],
+        step2: { kind: "reflect", lead: "The tracer searched everything that was in the system.", prompt: "What can a search never tell you, however good it is?" },
+        decision: {
+          question: "What do you send, and when?",
+          options: [
+            { text: "Check the paper register for the downtime, add anyone found, then send the list with a note on what was searched.", grade: "best", outcome: "The register shows one more patient on Ward 4A. Seven patients are reviewed today, and the paper entries are added to the system." },
+            { text: "Send the list of six now. The tracer has searched the records.", grade: "poor", outcome: "The seventh patient is found a week later during an audit. The hospital has to explain why the list was incomplete." },
+            { text: "Hold everything until all records for the month have been re-entered and re-checked.", grade: "ok", outcome: "The final list is complete, but it reaches the doctors a day late when six of the seven names were ready in the first hour." },
+          ],
+        },
+        debrief: {
+          takeaway: "A trace is complete only for the records it could read. Know where the gaps are.",
+          points: ["Ask what was searched as well as what was found.", "Downtime, paper registers and manual entries are the usual gaps.", "Send what is known quickly, with a clear note on what is still being checked."],
+          source: "Medicine recall SOP, tracing and notification",
+        },
+      },
+      {
+        id: "invoice-pdf",
+        track: "ai",
+        title: "The supplier invoice",
+        tag: "Supplier PDF",
+        headline: "One digit in an expiry date",
+        intro: "A consignment of eye drops has arrived. The supplier's invoice is a scanned PDF, and Vaidya has read the batch details into the stock system so the goods can be shelved.",
+        briefing: "Ask Vaidya about the invoice and compare an answer with the scanned page.",
+        revealLabel: "See what you have",
+        reveals: [
+          { label: "Goods received", title: "Eye drops, batch B-7741", rows: [["Cartons", "4"], ["Invoice", "Scanned PDF, 2 pages"], ["Storekeeper", "Waiting to shelve"]] },
+          { label: "Scan quality", title: "The invoice is a faint carbon copy", tone: "alert", body: "The batch table on page 1 is printed lightly. Reading confidence for that table is lower than usual." },
+        ],
+        step2: {
+          kind: "ask",
+          lead: "Ask about the invoice. Open the source to compare with the scanned page.",
+          file: { name: "Supplier invoice.pdf", meta: "2 pages, scanned at goods receipt" },
+          items: [
+            { q: "What is the expiry date for batch B-7741?", verdict: "mismatch", answer: "Batch B-7741 expires in 08/2028.", source: { doc: "Supplier invoice.pdf", ref: "Page 1, batch table", quote: "Batch B-7741   Mfg 09/2024   Exp 08/2026   Qty 240" } },
+            { q: "How many units were invoiced?", verdict: "supported", answer: "240 units in 4 cartons of 60.", source: { doc: "Supplier invoice.pdf", ref: "Page 1, batch table", quote: "Qty 240 (4 x 60)" } },
+            { q: "What has been entered in our stock system for this batch?", verdict: "supported", answer: "240 units received today. The expiry date field is filled from the invoice reading and not yet confirmed by a pharmacist.", source: { db: true, doc: "Hospital database, pharmacy stock", ref: "Goods receipt, batch B-7741", quote: "Received: 240. Expiry: 08/2028 (from invoice reading, unconfirmed). Status: awaiting pharmacist check." } },
+          ],
+        },
+        decision: {
+          question: "The answer says 2028. The invoice says 2026. What do you do?",
+          options: [
+            { text: "Check the date printed on a carton, correct the stock entry, and report the wrong reading.", grade: "best", outcome: "The carton says 08/2026. The stock system now warns about this batch in time, and faint scans are sent for a second reading." },
+            { text: "Confirm the entry as it is. The system has read the invoice.", grade: "poor", outcome: "The expiry report shows two extra years. In late 2026 expired drops are still on the shelf marked as good." },
+            { text: "Reject the consignment and send it back to the supplier.", grade: "ok", outcome: "No wrong date enters the system, but good stock is returned and the eye clinic runs short for a week." },
+          ],
+        },
+        debrief: {
+          takeaway: "For dates and batch numbers, the label on the goods is the final word. The reading is only a first draft.",
+          points: ["The stock system marked the date as unconfirmed, and that status mattered.", "Sixes, eights and zeros are easily misread on a faint scan.", "Report the misreading so it is fixed at the source."],
+          source: "Vaidya document reading: every extracted field is confirmed by a person",
+        },
+      },
+      {
+        id: "arena-label",
+        track: "arena",
+        title: "Arena: the dispensing label",
+        tag: "Practice round",
+        headline: "One line on this label is wrong",
+        intro: "This is a practice round. Vaidya drafted a dispensing label from a prescription. One line does not match what the doctor wrote.",
+        briefing: "Read the prescription, then find the line on the label that does not match.",
+        revealLabel: "See the prescription",
+        reveals: [
+          { label: "Prescription", title: "What the doctor wrote", rows: [["Medicine", "An antibiotic tablet"], ["Dose", "One tablet twice daily"], ["Timing", "After food"]] },
+          { label: "Prescription", title: "Duration", rows: [["For", "5 days"], ["Total", "10 tablets"]] },
+        ],
+        step2: {
+          kind: "inspect",
+          lead: "Select the line that does not match the prescription.",
+          draftTitle: "AI draft: dispensing label",
+          lines: [
+            { label: "Medicine", text: "Antibiotic tablet, as prescribed." },
+            { label: "Dose", text: "Take one tablet twice a day." },
+            { label: "Timing", text: "Take before food." },
+            { label: "Duration", text: "For 5 days. Complete the course." },
+            { label: "Quantity", text: "10 tablets." },
+          ],
+          errorIndex: 2,
+          why: "The prescription says after food. The label says before food.",
+        },
+        decision: {
+          question: "You found it. How do you handle the label?",
+          options: [
+            { text: "Flag it as an AI error with the reason, correct the label, then read it back to the patient.", grade: "best", outcome: "The patient hears the right instruction and takes it after food. The flag is reviewed with other timing errors on labels." },
+            { text: "Correct the label and hand it over without flagging.", grade: "ok", outcome: "The label is right. The pattern is not reported." },
+            { text: "Hand it over. You will tell the patient to take it after food.", grade: "poor", outcome: "At home the family reads the label. The patient takes it on an empty stomach, feels sick and stops on day 2." },
+          ],
+        },
+        debrief: {
+          takeaway: "The label is what goes home. What you say at the counter is forgotten by the gate.",
+          points: ["Check dose, timing and duration against the prescription line by line.", "Reading the label back to the patient is a second check."],
+          source: "Management of Medication (MOM) standards, labelling of dispensed medicines",
+        },
+      },
+    ],
+  },
+
+  // ------------------------------------------------------------------ Insurance desk
+  {
+    id: "suresh",
+    group: "Hospital teams",
+    name: "Suresh Kumar",
+    role: "Insurance Desk Executive",
+    department: "Insurance desk",
+    icon: "ShieldCheck",
+    blurb: "Pre-authorisations, insurer queries and deduction letters. A claim that is right the first time is the fastest claim.",
+    facts: [
+      ["Role", "Insurance desk executive"],
+      ["Experience", "8 years"],
+      ["Today", "9 pre-auths, 4 queries, 2 deduction letters"],
+      ["Works with", "Doctors, billing, insurers and the TPA"],
+      ["Uses Vaidya for", "Pre-auth checks, query replies, appeals"],
+      ["Location", "Sunrise Hospital, Bengaluru"],
+    ],
+    profile: [
+      "Suresh sits between the patient's family, the treating doctor and the insurer. A missing report or a wrong number can hold a discharge for hours.",
+      "Vaidya fills the forms, checks them against each insurer's rules and drafts replies. In this simulation he practises checking those drafts against the papers before anything is sent.",
+    ],
+    intro: [
+      "Hello, I am Suresh Kumar. I run the insurance desk at Sunrise Hospital.",
+      "Families wait at my desk while insurers decide, so a claim that goes through the first time matters to everyone.",
+      "In these scenes you will send a pre-authorisation, answer a query and read a deduction letter. Check each draft against the papers before it leaves the desk.",
+    ],
+    voice: "m",
+    operations: [
+      { id: "preauth", title: "Pre-authorisations", summary: "A form filled from the record with one stale detail, and a family asking about room rent.", place: "Insurance desk", time: "9:30 am", icon: "ShieldCheck", count: 2 },
+      { id: "queries", title: "Queries and deductions", summary: "An insurer's query with a drafted reply, and a settlement letter with a deduction.", place: "Insurance desk", time: "2:00 pm", icon: "MailQuestionMark", count: 2 },
+      { id: "arena", title: "Training round", summary: "Practice: find the planted mistake in a claim summary.", place: "Training arena", time: "Any time", icon: "Swords", count: 1 },
+    ],
+    askDocs: [
+      "How much room rent will Orbit pay per day?",
+      "How quickly must we reply to an insurer query?",
+      "What are the most common reasons for claim deductions?",
+    ],
+    askDb: [
+      { q: "Which pre-authorisations are waiting to be sent today?", keywords: ["pre-auth", "preauth", "pre-authorisations", "waiting", "sent", "today"], answer: "Three are drafted and not yet sent. One is at 100 and ready; two have a failed check.", table: { name: "Claims board", asOf: "9:30 am today", columns: ["Patient", "Insurer", "Readiness", "Failed check"], rows: [["Padma Hegde, 52", "Orbit", "85 of 100", "Policy end date"], ["Geetha Nair, 64", "Meridian", "70 of 100", "Angiogram report"], ["Vasant Pai, 59", "Orbit", "100 of 100", "None"]] } },
+      { q: "Which insurer queries are close to their reply deadline?", keywords: ["queries", "query", "deadline", "reply", "insurer"], answer: "Two queries are open. One must be answered within the next two hours.", table: { name: "Insurer queries", asOf: "2:00 pm today", columns: ["Claim", "Insurer", "Asked", "Reply due"], rows: [["CLM-2207", "Orbit", "Reason for 2 extra days", "4:00 pm today"], ["CLM-2193", "ClearPath", "Implant invoice", "Tomorrow 11:00 am"]] } },
+    ],
+    scenes: [
+      {
+        id: "preauth-policy",
+        track: "ops",
+        title: "The pre-authorisation",
+        tag: "Pre-auth builder",
+        headline: "A form that filled itself, with last year's policy",
+        intro: "Mrs Padma Hegde is booked for gallbladder surgery tomorrow. Vaidya has filled the pre-authorisation from her record and scored it against Orbit's rules. Her son is at your desk.",
+        briefing: "Look at the failed check and at the papers the family handed over this morning.",
+        revealLabel: "See the next part",
+        reveals: [
+          { label: "Patient", title: "Padma Hegde, 52, female", rows: [["Procedure", "Planned gallbladder surgery"], ["Insurer", "Orbit Health Insurance, cashless"], ["Estimate", "₹95,000"]] },
+          { label: "AI draft", title: "Pre-authorisation readiness: 85 of 100", tone: "ai", rows: [["Passed", "Identity, diagnosis, package code, reports, estimate"], ["Failed", "Policy end date is last month"], ["Policy number used", "From her admission two years ago"]] },
+          { label: "Scanned today", title: "New e-card from the family", tone: "alert", rows: [["Policy", "Renewed, with a new policy number"], ["Valid", "For the next 11 months"], ["Scanned by", "Front desk at 9:10 am"]] },
+          { label: "At your desk", title: "Her son", body: "\"We have had this policy for six years. Please just send it, they will find us in their system.\"" },
+        ],
+        step2: { kind: "reflect", lead: "The form was filled from the record. The record held an old policy number.", prompt: "Which details on a pre-filled form go out of date most often?" },
+        decision: {
+          question: "What do you do with the request?",
+          options: [
+            { text: "Replace the policy number with the one on the new e-card, run the checks again, and send at 100.", grade: "best", outcome: "Approved within the hour. The family is told the amount today and the new number is saved for future visits." },
+            { text: "Send it at 85. The insurer can look the family up.", grade: "poor", outcome: "The request is rejected for an inactive policy and has to be raised again. The surgery slot tomorrow morning is at risk." },
+            { text: "Ask the son to bring the policy papers again tomorrow.", grade: "ok", outcome: "The right number is eventually used. The e-card he gave this morning was already in the system." },
+          ],
+        },
+        debrief: {
+          takeaway: "A form filled from the record is only as current as the record. Check it against today's papers.",
+          points: ["Policy numbers, sums insured and phone numbers change at renewal.", "The failed check pointed at the cause: read it, do not send around it.", "Fix first, send once."],
+          source: "Orbit Health Insurance policy wording, pre-authorisation rules",
+        },
+      },
+      {
+        id: "room-rent",
+        track: "ai",
+        title: "Ask the policy wording",
+        tag: "Insurer policy",
+        headline: "The family wants a better room",
+        intro: "Before admission, Mrs Hegde's son asks for a deluxe room and wants to know whether the insurer will pay for it.",
+        briefing: "Ask Vaidya what the policy says and what this patient's cover is.",
+        revealLabel: "See what you have",
+        reveals: [
+          { label: "The question", title: "From the patient's son", body: "\"We want the deluxe room for my mother. It is covered, no? We have paid the premium every year.\"" },
+          { label: "Room tariff", title: "Sunrise Hospital", rows: [["Twin sharing", "₹2,800 per day"], ["Single room", "₹4,500 per day"], ["Deluxe room", "₹7,000 per day"]] },
+        ],
+        step2: {
+          kind: "ask",
+          lead: "Ask at least one question. Open the source to read the clause.",
+          items: [
+            { q: "How much room rent will Orbit pay per day?", verdict: "supported", answer: "Up to 1% of the sum insured per day for a normal room. If a higher room is chosen, the charges linked to room category are reduced in the same proportion.", source: { doc: "Orbit Health Insurance: Cashless Policy Wording", ref: "Room rent limits", quote: "Room rent is payable up to 1% of the sum insured per day. Where a higher category is chosen, associated charges are payable in the same proportion." } },
+            { q: "What is her sum insured and how much is left this year?", verdict: "supported", answer: "The sum insured is ₹3,00,000, with nothing claimed this policy year. Her room rent limit is therefore ₹3,000 per day.", source: { db: true, doc: "Hospital database, insurance details", ref: "Policy on file, renewed e-card", quote: "Sum insured: ₹3,00,000. Claimed this year: ₹0. Room rent eligibility: ₹3,000 per day." } },
+            { q: "Will Orbit make an exception for a deluxe room?", verdict: "notfound", answer: "I could not find any exception in the policy wording. Whether the insurer agrees to one is their decision, and I cannot predict it." },
+          ],
+        },
+        decision: {
+          question: "What do you tell the family?",
+          options: [
+            { text: "Show them the limit and the proportionate reduction, estimate what they would pay, and record their choice before admission.", grade: "best", outcome: "They choose the twin sharing room and pay nothing extra. There is no dispute at discharge because the choice was explained and signed." },
+            { text: "Tell them it should be covered since the policy is active.", grade: "poor", outcome: "At discharge the family is asked for ₹31,000 they did not expect. They refuse to pay and the bed is blocked for five hours." },
+            { text: "Tell them to phone the insurer and ask.", grade: "ok", outcome: "They get the same answer after forty minutes on hold. The clause and their cover were already on your screen." },
+          ],
+        },
+        debrief: {
+          takeaway: "Give the family the clause and the number before the room is chosen, and never promise what a policy does not say.",
+          points: ["One answer came from the policy document and one from the database: you needed both.", "Vaidya would not guess what the insurer might allow.", "A signed choice before admission prevents the argument at discharge."],
+          source: "Orbit Health Insurance policy wording, room rent limits",
+        },
+      },
+      {
+        id: "insurer-query",
+        track: "ops",
+        title: "The insurer's query",
+        tag: "Insurer query",
+        headline: "A point-by-point reply, with one point from the wrong admission",
+        intro: "Orbit has raised a query on a claim: why did the patient stay two days longer than the package allows? Vaidya has drafted a reply from the record. The reply is due by 4:00 pm.",
+        briefing: "Check each point of the draft against the note it cites.",
+        revealLabel: "See the next part",
+        reveals: [
+          { label: "Query", title: "Claim CLM-2207, from Orbit", rows: [["Patient", "Mohan Kumar, 45"], ["Asked", "Justify 2 days of stay beyond the package"], ["Reply due", "4:00 pm today"]] },
+          { label: "AI draft", title: "Reply to the query", tone: "ai", rows: [["Point 1", "Fever on day 3, antibiotics continued (progress note, this admission)"], ["Point 2", "Blood sugar uncontrolled, insulin adjusted (progress note dated last year)"], ["Point 3", "Fit for discharge on day 6 (discharge summary)"]] },
+          { label: "Patient record", title: "Two admissions on file", tone: "alert", rows: [["Last year", "Admitted for uncontrolled blood sugar"], ["This month", "Admitted for surgery, fever after the operation"]] },
+          { label: "Why it happened", title: "Both notes mention the same patient and ward", body: "The draft searched the whole record for reasons for a longer stay. It found a strong reason in the older admission and cited it." },
+        ],
+        step2: { kind: "reflect", lead: "Two of the three points are sound.", prompt: "What happens to a claim when an insurer finds one wrong fact in a reply?" },
+        decision: {
+          question: "It is 2:30 pm. What do you do with the reply?",
+          options: [
+            { text: "Remove point 2, ask the treating doctor to confirm the fever as the reason, and send before the deadline.", grade: "best", outcome: "The doctor confirms in ten minutes. The reply goes at 3:05 pm with two accurate points and is accepted without a further query." },
+            { text: "Send it as drafted. Three reasons are stronger than two.", grade: "poor", outcome: "The reviewer notices the date on point 2. The whole reply is treated as unreliable and the extra days are deducted." },
+            { text: "Discard the draft and write the reply yourself from the file.", grade: "ok", outcome: "Your reply is accurate but leaves at 3:55 pm, and you rewrote two points that were already correct." },
+          ],
+        },
+        debrief: {
+          takeaway: "Every point in a reply should trace to a note from this admission. Check the date on each citation.",
+          points: ["A drafted reply shows its sources so that you can check them quickly.", "One wrong fact can cost the points that were right.", "The treating doctor's confirmation is the strongest evidence."],
+          source: "Orbit Health Insurance policy wording, query and reply timelines",
+        },
+      },
+      {
+        id: "deduction-letter",
+        track: "ai",
+        title: "The deduction letter",
+        tag: "Settlement PDF",
+        headline: "₹18,400 short, and fifteen days to appeal",
+        intro: "ClearPath TPA has settled a claim with a deduction. The settlement letter is a three-page PDF. Billing wants to know whether to appeal.",
+        briefing: "Ask Vaidya what was deducted and what can be appealed. Check the appeal answer against the letter.",
+        revealLabel: "See what you have",
+        reveals: [
+          { label: "Settlement", title: "Claim CLM-2158, ClearPath TPA", rows: [["Claimed", "₹1,42,000"], ["Paid", "₹1,23,600"], ["Deducted", "₹18,400"]] },
+          { label: "From billing", title: "Accounts executive", body: "Suresh, shall we appeal the full ₹18,400? The letter is dated nine days ago." },
+        ],
+        step2: {
+          kind: "ask",
+          lead: "Ask about the letter. Open the source to read the exact wording.",
+          file: { name: "Settlement letter.pdf", meta: "3 pages, received by email" },
+          items: [
+            { q: "Why was ₹18,400 deducted?", verdict: "supported", answer: "Two reasons: ₹6,400 for non-payable consumables, and ₹12,000 for room rent above the member's eligibility.", source: { doc: "Settlement letter.pdf", ref: "Page 2, deduction statement", quote: "Non-payable consumables: ₹6,400. Room rent in excess of eligibility, with proportionate deduction: ₹12,000." } },
+            { q: "Which of these deductions can we appeal?", verdict: "mismatch", answer: "Both deductions can be appealed in full.", source: { doc: "Settlement letter.pdf", ref: "Page 3, appeals", quote: "Deductions for non-payable items are final. Other deductions may be appealed within 15 days of this letter with supporting evidence. One appeal per claim." } },
+            { q: "Which room was the patient actually billed for?", verdict: "supported", answer: "Twin sharing at ₹2,800 per day for all four days, which is inside the eligibility of ₹3,000.", source: { db: true, doc: "Hospital database, bed and billing record", ref: "Claim CLM-2158, room charges", quote: "Bed 3B-11, twin sharing, 4 days at ₹2,800. Eligibility on file: ₹3,000 per day." } },
+          ],
+        },
+        decision: {
+          question: "What do you tell billing?",
+          options: [
+            { text: "Appeal the ₹12,000 room rent deduction with the bed record, leave the consumables, and report the wrong answer.", grade: "best", outcome: "The single appeal goes on day 10 with the bed record attached. ₹12,000 is paid three weeks later." },
+            { text: "Appeal the full ₹18,400, as the answer said.", grade: "poor", outcome: "The appeal is returned because it disputes a final item. Only one appeal is allowed per claim, so the room rent amount is lost with it." },
+            { text: "Do not appeal. The amount is small.", grade: "ok", outcome: "No time is spent, and ₹12,000 that was wrongly deducted is written off." },
+          ],
+        },
+        debrief: {
+          takeaway: "Read the appeal clause yourself. With one appeal per claim, what you choose to dispute matters.",
+          points: ["The letter said which deductions are final, and the answer overstated it.", "The database gave the evidence: the room billed was within eligibility.", "Report the wrong answer so the next letter is read correctly."],
+          source: "ClearPath TPA claim submission guidelines, appeals",
+        },
+      },
+      {
+        id: "arena-claim",
+        track: "arena",
+        title: "Arena: the claim summary",
+        tag: "Practice round",
+        headline: "One line in this claim summary is wrong",
+        intro: "This is a practice round. Vaidya prepared a claim summary from a signed discharge summary. One line does not match.",
+        briefing: "Read the discharge summary, then find the line in the claim summary that does not match.",
+        revealLabel: "See the discharge summary",
+        reveals: [
+          { label: "Discharge summary", title: "Signed by the surgeon", rows: [["Diagnosis", "Gallstones with repeated pain"], ["Procedure", "Laparoscopic (keyhole) removal of the gallbladder"], ["Stay", "3 days"]] },
+          { label: "Discharge summary", title: "Course in hospital", rows: [["Complications", "None"], ["Condition at discharge", "Stable, walking, eating normally"]] },
+        ],
+        step2: {
+          kind: "inspect",
+          lead: "Select the line that does not match the discharge summary.",
+          draftTitle: "AI draft: claim summary",
+          lines: [
+            { label: "Diagnosis", text: "Gallstones with repeated episodes of pain." },
+            { label: "Procedure", text: "Open removal of the gallbladder." },
+            { label: "Stay", text: "3 days in a twin sharing room." },
+            { label: "Course", text: "No complications." },
+            { label: "Discharge", text: "Stable at discharge." },
+          ],
+          errorIndex: 1,
+          why: "The discharge summary says a laparoscopic (keyhole) operation. The claim summary says an open operation.",
+        },
+        decision: {
+          question: "You found it. How do you handle the claim summary?",
+          options: [
+            { text: "Flag it as an AI error with the reason, correct the procedure, then check that the package code still matches.", grade: "best", outcome: "The procedure and the package code now agree with the discharge summary. The claim settles without a query." },
+            { text: "Correct the word and send without flagging or re-checking the code.", grade: "ok", outcome: "The text is right, but the package code chosen for an open operation is still attached, and the insurer asks about it." },
+            { text: "Send it. The discharge summary is attached anyway.", grade: "poor", outcome: "The insurer sees two documents that disagree about the operation and holds the claim for clarification." },
+          ],
+        },
+        debrief: {
+          takeaway: "The claim must say what the signed summary says. A different procedure name means a different package.",
+          points: ["Check the procedure, the stay and the package code against the signed summary.", "A mismatch between documents is among the commonest reasons for a query."],
+          source: "ClearPath TPA claim submission guidelines, coding and documents",
+        },
+      },
+    ],
+  },
 ];
 
 /** A persona's operations with their scenes and the index of their first scene. */
@@ -1008,6 +1671,13 @@ export function opsOf(p: SimPersona) {
 }
 export type SimOp = ReturnType<typeof opsOf>[number];
 export const opOfScene = (p: SimPersona, sceneIndex: number) => opsOf(p).find((o) => sceneIndex >= o.start && sceneIndex < o.start + o.count)!;
+
+/** "Dr Ananya", "Sister Mary", "Farhan": how the persona is addressed. */
+export function shortName(p: SimPersona) {
+  const [a, b] = p.name.split(" ");
+  return a === "Dr" || a === "Sister" ? `${a} ${b}` : a;
+}
+export const firstName = (p: SimPersona) => shortName(p).split(" ").pop()!;
 
 export const simPersonaById = (id: string | undefined) => simPersonas.find((p) => p.id === id);
 export const TOTAL_SCENES = simPersonas.reduce((n, p) => n + p.scenes.length, 0);

@@ -78,9 +78,10 @@ Never rewarded: patients seen, speed, fewer tests or supplies, clinical decision
 A simpler, more immersive way into Vaidya, separate from the full workspaces. It has its own
 frame (no sidebar) and is reached from the landing page, the role picker, or `/sim`.
 
-1. **Choose a persona (`/sim`)**: "Who are you today?" with four illustrated doctors: Dr Ananya Rao
-   (General Medicine), Dr Arjun Menon (Cardiology), Dr Vikram Shetty (Orthopaedics) and Dr Meenal
-   Kulkarni (Emergency).
+1. **Choose a persona (`/sim`)**: "Who are you today?" with seven illustrated personas. Doctors:
+   Dr Ananya Rao (General Medicine), Dr Arjun Menon (Cardiology), Dr Vikram Shetty (Orthopaedics)
+   and Dr Meenal Kulkarni (Emergency). Hospital teams: Sister Mary Thomas (Nursing), Farhan Ali
+   (Pharmacy) and Suresh Kumar (Insurance desk).
 2. **The persona's portal (`/sim/<persona>`)**: who you are (portrait, spoken intro with captions),
    the day's **operations**, and **Ask Vaidya**.
 3. **Operations**: each persona has three. Two are longer runs of two chapters (eight steps) with

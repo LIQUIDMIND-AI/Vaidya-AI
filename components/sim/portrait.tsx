@@ -14,7 +14,8 @@ interface Look {
   shade: string;
   hair: string;
   style: "bun" | "short" | "cap" | "long";
-  outfit: "coat" | "scrubs";
+  outfit: "coat" | "scrubs" | "shirt";
+  noSteth?: boolean;
   accent: string;
   bg: [string, string];
   glasses?: boolean;
@@ -27,6 +28,9 @@ const LOOKS: Record<string, Look> = {
   ananya: { skin: "#c98d63", shade: "#ad7350", hair: "#2a1c17", style: "bun", outfit: "coat", accent: "#1f8a84", bg: ["#dff3f0", "#b5dfd9"] },
   arjun: { skin: "#b97f57", shade: "#9c6845", hair: "#1e1b1b", style: "short", outfit: "coat", accent: "#3466b0", bg: ["#e2ecfa", "#bcd0ee"], glasses: true, stubble: true },
   vikram: { skin: "#a9714b", shade: "#8e5c3b", hair: "#9a9fa5", style: "cap", outfit: "scrubs", accent: "#2f8f6b", bg: ["#e1f3e9", "#b9dfca"], moustache: true },
+  mary: { skin: "#c58a61", shade: "#a9714d", hair: "#241812", style: "bun", outfit: "scrubs", accent: "#7b5fb0", bg: ["#eee8f8", "#d3c6ed"] },
+  farhan: { skin: "#b98561", shade: "#9c6c4b", hair: "#1c1a19", style: "short", outfit: "coat", accent: "#c27a1e", bg: ["#fbf1de", "#f0d9ae"], stubble: true, noSteth: true },
+  suresh: { skin: "#a8734f", shade: "#8c5d3e", hair: "#2b2420", style: "short", outfit: "shirt", accent: "#4a6a8a", bg: ["#e7eef4", "#c8d6e2"], glasses: true, moustache: true, noSteth: true },
   meenal: { skin: "#d39b72", shade: "#b77f59", hair: "#3a2219", style: "long", outfit: "scrubs", accent: "#b0455a", bg: ["#fae6e6", "#efc4c8"] },
 };
 const fallback = LOOKS.ananya;
@@ -51,6 +55,15 @@ function Figure({ look, talking = false, still = false }: { look: Look; talking?
           <path d="M84 150l16 38-12 24M116 150l-16 38 12 24" fill="none" stroke="#cbd9d9" strokeWidth="2" strokeLinejoin="round" />
           <rect x="126" y="186" width="24" height="3" rx="1.5" fill="#cbd9d9" />
         </>
+      ) : look.outfit === "shirt" ? (
+        <>
+          <path d="M86 150l14 20 14-20Z" fill={skin} />
+          <path d="M84 150l16 20-12 12-10-28ZM116 150l-16 20 12 12 10-28Z" fill="#ffffff" opacity="0.92" />
+          <path d="M80 154l15 42M120 154l-15 42" fill="none" stroke="#d9534f" strokeWidth="2.6" strokeLinecap="round" />
+          <rect x="89" y="193" width="22" height="16" rx="2.5" fill="#ffffff" />
+          <rect x="93" y="197" width="14" height="2.5" rx="1" fill={accent} opacity="0.8" />
+          <rect x="93" y="202" width="9" height="2" rx="1" fill="#9aa7a7" />
+        </>
       ) : (
         <>
           <path d="M85 150l15 26 15-26Z" fill={skin} />
@@ -66,9 +79,13 @@ function Figure({ look, talking = false, still = false }: { look: Look; talking?
       <path d="M88 132q12 12 24 0v-8H88Z" fill={shade} opacity="0.55" />
 
       {/* stethoscope */}
-      <path d="M79 153c-6 34 12 46 21 46s27-12 21-46" fill="none" stroke="#39424e" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="100" cy="203" r="6.5" fill="#39424e" />
-      <circle cx="100" cy="203" r="2.8" fill="#b4bec9" />
+      {!look.noSteth && (
+        <>
+          <path d="M79 153c-6 34 12 46 21 46s27-12 21-46" fill="none" stroke="#39424e" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="100" cy="203" r="6.5" fill="#39424e" />
+          <circle cx="100" cy="203" r="2.8" fill="#b4bec9" />
+        </>
+      )}
 
       {/* head */}
       <circle cx="63" cy="98" r="7" fill={skin} />

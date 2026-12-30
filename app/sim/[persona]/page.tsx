@@ -11,7 +11,7 @@ import { SimAsk } from "@/components/sim/ask";
 import { Bar, Crumbs, LevelCard, TrackBadge } from "@/components/sim/chrome";
 import { Portrait, useNarration } from "@/components/sim/portrait";
 import { Icon } from "@/components/kit/icon";
-import { opsOf, simPersonaById, type SimOp, type SimPersona } from "@/data/sim";
+import { firstName, opsOf, simPersonaById, type SimOp, type SimPersona } from "@/data/sim";
 import { opProgress, personaProgress, sceneKey, sceneUnlocked, useHydrated, useSim, type SceneRun } from "@/lib/store/sim";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +79,7 @@ function Portal({ persona }: { persona: SimPersona }) {
   const narration = useNarration(persona.intro, persona.voice);
   const ops = opsOf(persona);
   const pr = personaProgress(persona, runs);
-  const first = persona.name.replace(/^Dr /, "").split(" ")[0];
+  const first = firstName(persona);
 
   return (
     <>

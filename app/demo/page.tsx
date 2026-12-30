@@ -107,7 +107,7 @@ export default function RolePickerPage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold tracking-tight">New here? Start with the guided simulation</span>
-            <span className="block text-[13px] text-muted-foreground">Step into a doctor's day, one short scene at a time: tasks, AI questions and a training arena.</span>
+            <span className="block text-[13px] text-muted-foreground">Step into a doctor's, nurse's, pharmacist's or insurance desk's day: operations, grounded AI answers and a training arena.</span>
           </span>
           <ArrowRight aria-hidden className="size-4 text-brand transition-transform group-hover:translate-x-0.5" />
         </Link>
