@@ -8,39 +8,40 @@ import { Ban, Clock, Flame, HeartHandshake, Lock, Sparkles } from "lucide-react"
 import { BadgeMedal, LevelBadge, XPBar } from "@/components/game/bits";
 import { MissionRow } from "@/components/game/home";
 import { Avatar, EmptyState, Illustrative, PageHeader, Panel, StatusPill } from "@/components/kit";
-import { usePersona } from "@/components/shell/app-shell";
+import { useSimPersona } from "@/components/sim/chrome";
 import { Button } from "@/components/ui/button";
-import { BADGES, LEVELS, NEVER_REWARDED, XP_RULES } from "@/data/game-rules";
+import { ACTIVE_BADGES, BADGES, EARNING_RULES, LEVELS, NEVER_REWARDED } from "@/data/game-rules";
 import { fmtDuration, num, timeAgo } from "@/lib/format";
 import { levelInfo } from "@/lib/game/engine";
 import { useMyGame } from "@/lib/store/game";
 import { cn } from "@/lib/utils";
 
 export default function ProfilePage() {
-  const persona = usePersona();
+  const persona = useSimPersona();
   const g = useMyGame();
 
-  if (!g)
+  if (!g || !persona)
     return (
       <>
         <PageHeader title="My progress" />
-        <EmptyState icon={Sparkles} title="Leadership does not earn XP" body="The game layer is for the teams using AI in daily work. Leadership sees the result: adoption, value and the department league.">
+        <EmptyState icon={Sparkles} title="Choose a persona first" body="XP, missions and badges belong to the person you are playing. Pick one and their progress shows up here.">
           <Button asChild>
-            <Link href="/league">Open the department league</Link>
+            <Link href="/sim">Who are you today?</Link>
           </Button>
         </EmptyState>
       </>
     );
 
   const info = levelInfo(g.xp);
-  const earned = BADGES.filter((b) => g.badges.includes(b.id));
+  const cabinet = BADGES.filter((b) => ACTIVE_BADGES.includes(b.id));
+  const earned = cabinet.filter((b) => g.badges.includes(b.id));
   const hours = g.impactMinutes / 60;
 
   return (
     <>
       <PageHeader title="My progress" description="Only you can see this page. Progress is framed as impact: checked work, mistakes caught and time returned to patients." />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-[1.15fr_1fr]">
         <Panel bodyClassName="p-0">
           <div className="flex flex-wrap items-center gap-5 bg-gradient-to-br from-brand-soft/70 via-transparent to-xp-soft/50 p-6">
             <div className="relative">
@@ -92,11 +93,11 @@ export default function ProfilePage() {
           <p className="text-xs text-muted-foreground">Time returned to patient care this week</p>
           <p className="tabular mt-1 text-4xl font-semibold tracking-tight text-brand-strong">{fmtDuration(g.impactMinutes)}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            from {num(g.counters.approve ?? 0)} drafts you checked and approved. That is about {Math.max(1, Math.round(hours * 4))} more unhurried bedside conversations.
+            from {num(g.counters.approve ?? 0)} AI drafts you checked before they were used. That is about {Math.max(1, Math.round(hours * 4))} more unhurried bedside conversations.
           </p>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[
-              ["Drafts approved", g.counters.approve ?? 0],
+              ["Drafts checked", g.counters.approve ?? 0],
               ["AI errors caught", g.counters.flag ?? 0],
               ["Cited answers used", g.counters.cited ?? 0],
             ].map(([l, v]) => (
@@ -116,9 +117,9 @@ export default function ProfilePage() {
       <MissionRow />
 
       {/* FR-14 badge cabinet */}
-      <Panel className="mt-6" title="Badge cabinet" description={`${earned.length} of ${BADGES.length} earned. Locked badges show how to earn them.`} data-testid="badge-cabinet">
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {BADGES.map((b) => {
+      <Panel className="mt-6" title="Badge cabinet" description={`${earned.length} of ${cabinet.length} earned. Locked badges show how to earn them.`} data-testid="badge-cabinet">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {cabinet.map((b) => {
             const has = g.badges.includes(b.id);
             const cur = b.counter ? Math.min(g.counters[b.counter] ?? 0, b.threshold ?? 1) : 0;
             return (
@@ -141,21 +142,19 @@ export default function ProfilePage() {
         </ul>
       </Panel>
 
-      <div className="mt-6 grid items-start gap-5 xl:grid-cols-2">
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
         <Panel title="How XP is earned" description="The game rewards care, accuracy and learning." flush>
           <table className="w-full text-left text-[13px]">
             <tbody className="divide-y divide-border/60">
-              {Object.entries(XP_RULES)
-                .filter(([k]) => k !== "challengeRepeat")
-                .map(([k, r]) => (
-                  <tr key={k}>
-                    <td className="px-4 py-2.5">
-                      <p className="font-medium">{r.label}</p>
-                      <p className="text-[11.5px] text-muted-foreground">{k === "challengeFirst" ? "First attempt +30, later attempts +10" : r.condition}</p>
-                    </td>
-                    <td className="tabular px-4 py-2.5 text-right font-semibold whitespace-nowrap text-xp">{k === "streak" ? "+5 × day" : `+${r.xp}`}</td>
-                  </tr>
-                ))}
+              {EARNING_RULES.map((r) => (
+                <tr key={r.label}>
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium">{r.label}</p>
+                    <p className="text-[11.5px] text-muted-foreground">{r.detail}</p>
+                  </td>
+                  <td className="tabular px-4 py-2.5 text-right font-semibold whitespace-nowrap text-xp">{r.xp}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
           <div className="border-t border-border/70 bg-surface/60 px-4 py-3.5">

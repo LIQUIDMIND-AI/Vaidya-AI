@@ -1,15 +1,15 @@
 # Vaidya prototype: what we built and how to walk through it
 
 This is the guide to read before you open the site or show it to a hospital. It covers what
-Vaidya is, how the prototype is put together, a tour of every workspace, the demo script, and
-what is real versus simulated.
+Vaidya is, how to get around, the game layer, the demo script, and what is real versus simulated.
 
 ## 1. Vaidya in one paragraph
 
-Vaidya is one AI co-pilot for every team in a hospital, built on one source of truth. Each team
-(doctors, nurses, the insurance desk, pharmacy and so on) gets its own workspace with AI features
-for its daily work. Three rules hold everywhere: **a person signs off every AI output, every
-answer shows its source, and the game layer rewards checking, never speed or volume.**
+Vaidya is one AI co-pilot for every team in a hospital, built on one source of truth. In the
+prototype you **step into a person's day** (a doctor, a nurse, a pharmacist, the insurance desk)
+and work through it with the AI beside you. Three rules hold everywhere: **a person signs off
+every AI output, every answer shows its source, and the game layer rewards checking, never speed
+or volume.**
 
 The prototype is a clickable, high-fidelity mockup. There is no backend. All patients, claims,
 documents and figures are synthetic, and the hospital, insurers and TPA are fictional (Sunrise
@@ -17,95 +17,188 @@ Multispeciality Hospital, Orbit Health Insurance, Meridian General Insurance, Cl
 
 ## 2. Getting around
 
-1. **Landing page (`/`)**: the pitch, the three rules, and a "Try the demo" button.
-2. **Role picker (`/demo`)**: 8 core roles as cards, then specialty doctors and the extended
-   workspaces. Pick a role to enter its workspace.
-3. **Inside the app**, every role sees the same frame:
-   - **Left sidebar**: the role's own screens, then One source (Ask Vaidya, Knowledge hub,
-     Connected sources), then the Game layer (Training arena, Department league, My progress).
-   - **Top bar**: patient search (Ctrl K), the Ask Vaidya button, level and XP bar, streak,
-     notifications, and the **role switcher**. The role switcher also holds **Reset demo** and the
-     light/dark theme switch.
-   - **A banner** across the top says the product is a prototype on synthetic data.
-4. **Reset demo** puts every role, claim, task and XP total back to the starting state. Use it
+There is one app with one look. The older per-role workspace screens (prescription queue, claims
+board, ward view and so on) are no longer linked from anywhere; see the appendix.
+
+1. **Landing page (`/`)**: the pitch, the personas, One source, the Game layer and the roadmap.
+   "Enter demo" opens the persona picker.
+2. **Who are you today? (`/sim`)**: seven illustrated personas, each with their level, XP and
+   streak. Doctors: Dr Ananya Rao (General Medicine), Dr Arjun Menon (Cardiology), Dr Vikram
+   Shetty (Orthopaedics), Dr Meenal Kulkarni (Emergency). Hospital teams: Sister Mary Thomas
+   (Nursing), Farhan Ali (Pharmacy), Suresh Kumar (Insurance desk).
+3. **Every screen has the same frame:**
+   - **Top bar**: who you are playing (click to go to their day), **Switch**, your level, XP and
+     streak (click for My progress), the light/dark theme and **Reset demo**.
+   - **Navigation row**: My day, then **One source** (Ask Vaidya, Knowledge hub, Connected
+     sources), then **Game layer** (Training arena, Department league, My progress). The row is
+     hidden while a chapter is open, so the learner sees one thing at a time.
+   - **A banner** says the product is a prototype on synthetic data.
+4. **Reset demo** puts every persona, chapter and XP total back to the starting state. Use it
    before every demo.
 
-Anything you do is saved in the browser, so you can switch roles and see the effect of one team's
-work on another. That is the "one source" story.
+Progress is saved in the browser, per persona. Switch persona and each one keeps their own XP,
+missions and badges.
 
-## 3. The building blocks you will see everywhere
+## 3. A persona's day (`/sim/<persona>`)
 
-| Building block | What it does | Where to see it |
-|---|---|---|
-| **AI draft card** | Shows an AI draft with its sources and flags. You can edit (a diff shows what changed), approve, reject, or flag an AI error with a reason. A timer shows review time. | Doctor notes, discharge summaries, handovers, insurer replies, appeals |
-| **Ask Vaidya** | Answers questions from the hospital's own documents, with citations. Click a citation to open the exact page and paragraph. If the answer is not in the documents, it says so. | Top bar button, or `/ask` |
-| **Patient drawer** | Click any patient name. One record with a timeline that every team writes to. | Everywhere a patient is named |
-| **History** | Every suggestion, edit, approval and rejection for one record: who, when, model label, sources. | "History" button on drafts; full log at `/leadership/audit` |
-| **Scribe** | Simulated ambient listening: a transcript appears, then a structured note draft. | Doctor consult, surgeon operation note, nurse voice charting |
-| **Engine labels** | "TradeGuard", "Patram", "TariffIQ" and "Dwarpal" engine tags mark where LiquidMind's existing products sit behind a feature. | Insurance desk, pharmacy, procurement, front desk, case workers |
-| **Illustrative tag** | Marks figures invented for the demo. | Dashboards and charts |
+- **The stage**: portrait, a spoken intro with captions ("Play intro"), and a few facts.
+- **Missions**: three for today and two for the week, the same shape for every team:
+  finish 2 chapters, use 2 cited answers from Ask Vaidya, catch a planted error, make the best
+  decision in 5 chapters, and (team mission) finish every operation.
+- **Operations**: three per persona. Two are runs of two chapters with a place and a time, for
+  example "Morning OPD" or "Heart attack pathway"; the third is a training round. Take operations
+  in any order; chapters inside one unlock in order.
+- **Chapters** are of three kinds: *operational tasks* (an AI draft to check and sign), *AI
+  queries and PDFs* (ask, open the source, judge the answer) and *training arena* (find the
+  planted error). Each has four steps: Situation (facts revealed one card at a time), then
+  Reflection / Ask Vaidya / Spot the error, then Decision (three options, each with its own
+  outcome), then Debrief (XP earned, the takeaway, the source).
+- **Right-hand column**: Ask Vaidya, your level, badges, your team's place in the league, and a
+  link to the training arena.
 
-## 4. The game layer
+## 4. One source
 
-The game exists to build one habit: **check the AI's work.**
+- **Ask Vaidya** (in every portal and at `/ask`) is grounded in two places and labels every
+  answer with which one it used:
+  - **Hospital documents**: cited answers; a source chip opens the document at the cited page
+    with the passage highlighted.
+  - **Hospital database**: the answer plus the table and rows it read, with the time of reading.
+  - Anything else: "not found in any source", never a guess. You can type your own question.
+  - **Report a wrong answer** under any answer: pick a reason, earn +20 XP.
+- **Knowledge hub (`/knowledge`)**: 12 documents (SOPs, NABH chapters, insurer policies, the
+  formulary, scheme packages, a circular). Upload a PDF to see staged ingestion. Each document
+  opens in a viewer that can jump to a cited page.
+- **Connected sources (`/sources`)**: the hospital database (via MCP in the pilot), the PDF
+  library, and web crawler jobs with "Run now".
+
+## 5. The game layer
+
+The game exists to build one habit: **check the AI's work.** There is one XP total per persona,
+and everything pays into it.
 
 | Action | XP |
 |---|---|
-| Approve an AI draft after reviewing it for 10 seconds or more | +10 |
-| Approve in under 10 seconds | 0, with a gentle hint |
-| Edit a draft, then approve | +15 |
-| Flag an AI error (with a reason) | +25 |
+| Make the best decision in a chapter (a workable one earns +15, a poor one +5) | +30 |
+| Find the planted error in an AI draft (after a miss: +10) | +20 |
+| Open the source before deciding, on an Ask Vaidya chapter | +10 |
+| Write a reflection | +5 |
+| Solve a team challenge in the arena (later attempts: +10) | +30 |
+| Correct practice round | +10 |
 | Report a wrong Ask Vaidya answer | +20 |
-| Solve a training challenge | +30 first try, +10 later |
 | Complete a daily / weekly mission | +50 / +150 |
 | Daily streak | +5 per streak day, capped at +50 |
 
-- **Levels** (Newcomer, Explorer, Practitioner, Champion, Mentor) mirror the five-level AI maturity
-  model, so the staff game and the hospital's adoption story match.
-- **Missions** are per cohort, shown on each home screen.
-- **Badges** are earned for outcomes such as Clean Claim (5 first-pass pre-auths).
-- **Department league** (`/league`) ranks teams by average XP per active staff member. Individuals
-  are never ranked.
-- **My progress** (`/profile`) shows levels, the badge cabinet, the full XP rule table, a "never
-  rewarded" list, and the **impact wallet**: time returned to patient care.
-- **Training arena** (`/arena`) has short "spot the error" challenges per cohort. Each shows an AI
-  draft with one planted mistake and links the right answer to its source.
+- **Levels** (Newcomer, Explorer, Practitioner, Champion, Mentor at 0 / 200 / 600 / 1,500 / 3,000
+  XP) mirror the five-level AI maturity model, so the staff game and the hospital's adoption story
+  match. A level-up or a new badge opens a short celebration.
+- **Missions** are shown at the top of each persona's day and on My progress.
+- **Badges**: ten can be earned, for example Sharp Judgement (best decision in 10 chapters),
+  Source Checker (open the source on 5 answers), Eagle Eye (catch AI errors) and Full Shift
+  (finish every operation of a persona).
+- **Training arena (`/sim/arena`)**: quick "does the source support it?" rounds; team challenges
+  ("spot the error" against your team's own SOPs and policies); and the arena chapter of each
+  persona.
+- **Department league (`/league`)** ranks teams by average XP per active staff member plus team
+  mission bonuses. Your team is highlighted. Individuals are never ranked.
+- **My progress (`/profile`)**: level ladder, streak, the **impact wallet** (time returned to
+  patient care), missions, the badge cabinet, the XP rules, the "never rewarded" list and every
+  XP event.
 
-Never rewarded: patients seen, speed, fewer tests or supplies, clinical decisions.
+Never rewarded: patients seen, speed, approving without checking, fewer tests or supplies,
+clinical decisions.
 
-## 4a. The guided simulation (`/sim`)
+## 6. The 10-minute demo script
 
-A simpler, more immersive way into Vaidya, separate from the full workspaces. It has its own
-frame (no sidebar) and is reached from the landing page, the role picker, or `/sim`.
+Start with **Reset demo**.
 
-1. **Choose a persona (`/sim`)**: "Who are you today?" with seven illustrated personas. Doctors:
-   Dr Ananya Rao (General Medicine), Dr Arjun Menon (Cardiology), Dr Vikram Shetty (Orthopaedics)
-   and Dr Meenal Kulkarni (Emergency). Hospital teams: Sister Mary Thomas (Nursing), Farhan Ali
-   (Pharmacy) and Suresh Kumar (Insurance desk).
-2. **The persona's portal (`/sim/<persona>`)**: who you are (portrait, spoken intro with captions),
-   the day's **operations**, and **Ask Vaidya**.
-3. **Operations**: each persona has three. Two are longer runs of two chapters (eight steps) with
-   a place and time, for example "Morning OPD" or "Heart attack pathway"; the third is a training
-   round. Operations can be taken in any order; chapters inside one unlock in order.
-4. **Chapters** are of three kinds: *operational tasks* (an AI draft to check and sign), *AI
-   queries and PDFs* (ask, open the source, judge the answer) and *training arena* (find the
-   planted error). Each has four steps: Situation (facts revealed one card at a time), then
-   Reflection / Ask Vaidya / Spot the error, then Decision (three options, each with its own
-   outcome), then Debrief (XP earned, the takeaway, the source).
-5. **Ask Vaidya in the portal** is grounded in two places and labels every answer with which one:
-   - **Hospital documents**: the same cited answers as the main app, with source chips that open
-     the document at the cited page with the passage highlighted.
-   - **Hospital database**: the answer plus the table and rows it read, with the time of reading.
-   - Anything else: "not found in any source", never a guess. You can type your own question.
-6. **Training arena (`/sim/arena`)**: quick "does the source support it?" rounds, the training
-   rounds, the level ladder and the XP rules.
+1. **Landing (0:30).** "One AI co-pilot for every team in your hospital, on one source of truth."
+   Click Enter demo.
+2. **Who are you today? (0:30).** Seven people, each with their own level and streak. Enter as
+   Dr Ananya (Explorer, 560 XP: 40 short of the next level).
+3. **Her day (1:00).** Play the intro. Point at the missions, the three operations, and Ask
+   Vaidya on the right.
+4. **Ask Vaidya (1:30).** Click a document question and open the citation: the page opens with
+   the passage highlighted. Click a database question: it shows the rows it read. The first
+   answer completes the "cited answers" mission (+50 XP) and she reaches **Level 3**. Type
+   "What is the weather tomorrow?": it says it cannot find it.
+5. **Morning OPD (2:30).** Play both chapters. In the first, reveal the facts, write a
+   reflection, choose the best option. In the second, ask the policy question and open the source
+   before deciding. Two more missions complete on the way.
+6. **Training round (1:00).** Find the planted mistake in the OPD note. The "catch a planted
+   error" mission completes.
+7. **My progress (1:00).** Click the XP chip. Show the level ladder, impact wallet, badge cabinet
+   and the "never rewarded" list.
+8. **Department league (0:30).** General Medicine is highlighted and its score has gone up with
+   her XP. "Teams, never individuals."
+9. **Another desk (1:00).** Switch to Suresh at the insurance desk. Different operations, his own
+   XP, and Ask Vaidya now reads the claims board.
+10. **One source (0:30).** Knowledge hub and Connected sources. "In the pilot, these connect to
+    your systems." Close: "Every draft is checked by a person, every answer has a source, and the
+    game rewards checking, not speed."
 
-Content lives in `data/sim.ts` (personas, operations, chapters, database answers), progress in
-`lib/store/sim.ts` (localStorage key `vaidya:sim`, cleared by Reset demo), screens in
-`components/sim` and `app/sim`. Portraits are drawn in SVG in `components/sim/portrait.tsx`; the
-intro uses the browser's own speech voice. Smoke test: `e2e/sim.spec.ts`.
+Tip: finishing all three of a persona's operations completes the team mission (+150 XP) and
+unlocks the Full Shift badge, which is a good closing moment if you have two more minutes.
 
-## 5. Tour of the workspaces
+## 7. What is real and what is simulated
+
+| Real in the prototype | Simulated |
+|---|---|
+| Every screen, flow and interaction | AI output: prepared content, streamed with a short delay |
+| The game engine and its rules (unit-tested) | Speech: the scribe and voice charting play prepared transcripts |
+| Cross-team links and the audit trail, within one browser | Document scanning, barcode scans and PDF ingestion |
+| Citations that open the exact page and quote | Insurer responses (a pre-auth sent at 100 is "approved first time") |
+| Light and dark themes, laptop and tablet layouts | All dashboard figures (marked Illustrative) |
+
+Nothing is sent anywhere: there are no network calls, API keys or models in the prototype.
+
+## 8. From prototype to pilot
+
+Screens read data only through four adapters in `lib/adapters`: **knowledge** (documents and
+answers), **data** (the hospital database), **crawl** (watched websites) and **ai** (drafts and
+checks). In a pilot each mock adapter is replaced by a real service (the plan in the spec is
+Claude on AWS Bedrock, with the hospital database read through an MCP server) and the screens stay
+as they are. See `docs/spec.md` for the target architecture and `docs/decisions.md` for choices
+made during the build.
+
+## 9. Where things live in the code
+
+| What | Where |
+|---|---|
+| Personas, operations, chapters, database answers | `data/sim.ts` |
+| XP rules, levels, missions, badges, league teams | `data/game-rules.ts` |
+| Chapter progress (browser key `vaidya:sim`) | `lib/store/sim.ts` |
+| XP, missions, badges per persona (`vaidya:game`) | `lib/store/game.ts`, pure rules in `lib/game/engine.ts` |
+| The link between the two: a finished chapter pays XP and moves missions | `lib/store/sim-game.ts` |
+| The shared frame (top bar, navigation row) | `components/sim/frame.tsx`, `components/sim/chrome.tsx` |
+| Persona screens | `app/sim`, `components/sim` |
+| One source and Game layer pages | `app/(hub)` |
+
+## 10. What was checked
+
+- `npm test`: 13 unit tests of the game rules pass (streaks, levels, badges, missions, league
+  score).
+- `npm run typecheck` and `npm run build`: both pass. The build still includes the retired
+  workspace pages.
+- `npm run test:e2e`: 10 Playwright tests pass against the production build. They play every
+  operation of Dr Ananya, Sister Mary, Farhan and Suresh; check that XP, all five missions, the
+  level-up and the Full Shift badge follow; Ask Vaidya (document citation, database rows, "not
+  found", reporting a wrong answer); the knowledge hub and connected sources; a team challenge;
+  the league and My progress; every persona's portal; and the redirects from `/demo` and `/arena`.
+- Every main screen was looked at in a 1440-pixel-wide browser in the light theme; a persona's
+  day was also looked at in the dark theme and at phone width.
+
+Not yet checked: the chapters of Dr Arjun, Dr Vikram and Dr Meenal played end to end in a browser
+(their portals open, and they use the same player as the others); the other screens in the dark theme and at
+phone width; Safari; and a full timed run of the demo script.
+
+## Appendix: retired workspace screens
+
+The first version of the prototype had a separate workspace per role, with a sidebar of working
+screens. These were removed from the navigation when the app was merged into the persona
+experience, but the code is still in `app/(app)` and the pages still open if you type the address
+(for example `/pharmacy` or `/insurance`). `/demo` (the old role picker) now redirects to `/sim`
+and `/arena` to `/sim/arena`. They are not part of the demo and are not covered by the tests any
+more.
 
 ### Core workspaces
 
@@ -175,94 +268,3 @@ intro uses the browser's own speech voice. Smoke test: `e2e/sim.spec.ts`.
 | Support (`/support`) | Manjunath | A phone-sized task app in English, Kannada and Hindi: transfers, sample runs, bed cleaning |
 | Operations (`/operations`) | Arvind Prasad | Flow Master: the bed board, ER queue, OT list, 48-hour forecast and surge drills |
 | Stores (`/stores`) | Ramesh Gowda | Stock Keeper: shelf map, implant vault, item master clean-up, scoring and the surge drill |
-
-### One source
-
-- **Ask Vaidya (`/ask`)**: suggested questions per role, streamed answers with citations.
-- **Knowledge hub (`/knowledge`)**: 12 documents (SOPs, NABH chapters, insurer policies, the
-  formulary, scheme packages, a circular). Upload a PDF to see staged ingestion. Each document
-  opens in a viewer that can jump to a cited page.
-- **Connected sources (`/sources`)**: the hospital database (via MCP in the pilot), the PDF
-  library, and web crawler jobs with "Run now".
-
-## 6. How one team's work reaches another
-
-These links are live in the prototype. Try them by switching roles.
-
-| Do this | Then see this |
-|---|---|
-| Doctor signs the discharge summary for Ramesh Babu | Case worker's discharge board moves his card forward; the insurance claim card and coding screen show "summary signed"; the patient timeline shows the event |
-| Insurance desk sends a pre-auth | The claim card moves to Sent; the patient timeline shows it for every team |
-| Case worker confirms a discharge | Support gets a bed-cleaning task; when its checklist is done, the bed shows ready in Flow Master |
-| Surgeon scans an implant in OT | The unit shows as used in the Stores implant vault, waiting to be reconciled |
-| Anyone approves, edits, rejects or flags a draft | The event appears in the Leadership audit log at once |
-
-## 7. The 10-minute demo script
-
-Start with **Reset demo**.
-
-1. **Landing and role picker (0:30).** "One AI co-pilot for every team in your hospital, on one
-   source of truth." Show the role cards.
-2. **Insurance desk (2:00).** As Suresh, open Lakshmi Devi's pre-auth (readiness 70). Show the two
-   failed rules and their policy citations. Attach the HbA1c report and fix the diagnosis: the
-   score climbs to 100. Wait a few seconds, then send. XP toast, the daily mission completes, and
-   the **Clean Claim** badge unlocks. "This is our TradeGuard engine, already used in trade."
-3. **Doctor (2:00).** As Dr Ananya, open an OPD patient and start the scribe. Show the flagged
-   allergy conflict in the note. Edit and approve (+15, more than a plain approve): the mission
-   completes and she reaches **Level 3**. Then open Ramesh Babu's discharge summary and show the
-   Kannada patient version. Sign it.
-4. **One source (0:45).** Switch to the case worker. Ramesh Babu's card has moved forward. Open
-   the patient drawer and show doctor and insurance events on one timeline.
-5. **Nurse (1:00).** Voice charting, then the SBAR handover.
-6. **Pharmacy (1:00).** A prescription flagged for an interaction; resolve with "Confirm with
-   doctor". Show the imports desk with HS code and vendor screening.
-7. **Ask Vaidya (0:45).** Ask the needle-stick injury question and open the cited SOP page. Ask
-   something not in the hub: it says it cannot find it.
-8. **Training arena (0:30).** Spot the planted error in a pre-auth; earn XP.
-9. **Leadership (1:00).** AI level, value tiles, adoption, league, AI register and audit log.
-   Close: "Every draft is checked by a person, every answer has a source, and the game rewards
-   checking, not speed."
-10. **Connected sources (0:30).** PDFs, crawler and the database. "In the pilot, these connect to
-    your systems."
-
-**Extended demo (add 8 minutes):** specialty switch (cardiology STEMI clock, neurology stroke
-clock); Stock Keeper (clear a red tile, reconcile a heart valve, merge duplicate glove items);
-Flow Master (place an ER patient, run the surge drill); Diagnostics (ER ECG on top with its timer,
-a critical-value call chain); ICU (a deterioration flag with its reasons).
-
-Tip: the 10-second review rule is real. If you approve a draft faster than that you get a hint
-and no XP, which is itself a good thing to show once.
-
-## 8. What is real and what is simulated
-
-| Real in the prototype | Simulated |
-|---|---|
-| Every screen, flow and interaction | AI output: prepared content, streamed with a short delay |
-| The game engine and its rules (unit-tested) | Speech: the scribe and voice charting play prepared transcripts |
-| Cross-team links and the audit trail, within one browser | Document scanning, barcode scans and PDF ingestion |
-| Citations that open the exact page and quote | Insurer responses (a pre-auth sent at 100 is "approved first time") |
-| Light and dark themes, laptop and tablet layouts | All dashboard figures (marked Illustrative) |
-
-Nothing is sent anywhere: there are no network calls, API keys or models in the prototype.
-
-## 9. From prototype to pilot
-
-Screens read data only through four adapters in `lib/adapters`: **knowledge** (documents and
-answers), **data** (the hospital database), **crawl** (watched websites) and **ai** (drafts and
-checks). In a pilot each mock adapter is replaced by a real service (the plan in the spec is
-Claude on AWS Bedrock, with the hospital database read through an MCP server) and the screens stay
-as they are. See `docs/spec.md` for the target architecture and `docs/decisions.md` for choices
-made during the build.
-
-## 10. What was checked
-
-- `npm test`: 13 unit tests of the game rules pass (10-second rule, edit > approve, flag > approve,
-  streaks, levels, badges, missions).
-- `npm run build`: production build passes for all 50 routes.
-- `npm run test:e2e`: 7 Playwright tests pass against the production build. They cover the
-  pre-auth 70 → 100 with the Clean Claim badge, the doctor's level-up, the signed summary reaching
-  the insurance desk and case worker, Ask Vaidya (cited answer and "not found"), the arena, the
-  leadership dashboard and audit log, and every workspace home opening without an error.
-
-Not yet checked by a person: the Kannada and Hindi text (written by AI; a native speaker should
-read it before a client sees it), Safari, and a full timed run of the demo script on an iPad.

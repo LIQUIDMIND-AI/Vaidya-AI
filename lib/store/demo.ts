@@ -131,7 +131,7 @@ export function getShared<T>(key: string, fallback: T): T {
 }
 
 /** NFR-08: restore all seed data and game state in one click. */
-export function resetDemo(redirect = "/demo") {
+export function resetDemo(redirect = "/sim") {
   if (typeof window === "undefined") return;
   for (const key of Object.keys(window.localStorage)) {
     if (key.startsWith("vaidya:") && key !== "vaidya:theme") window.localStorage.removeItem(key);

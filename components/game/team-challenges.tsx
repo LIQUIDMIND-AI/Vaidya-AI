@@ -1,14 +1,14 @@
 "use client";
 
-// FR-17: Training arena. Short "spot the error" challenges: an AI draft with one planted
-// mistake. Tap the wrong part, get instant feedback with the correct answer and its source,
-// and earn XP (+30 first attempt, +10 later). Doubles as onboarding for new staff.
+// FR-17: team challenges for the training arena. Short "spot the error" rounds: an AI draft with
+// one planted mistake. Tap the wrong part, get instant feedback with the correct answer and its
+// source, and earn XP (+30 first attempt, +10 later). Doubles as onboarding for new staff.
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, CircleX, Lightbulb, RotateCcw, Sparkles, Swords, Timer } from "lucide-react";
 import { SourceChips } from "@/components/ai/citations";
-import { PageHeader, Panel, StatusPill } from "@/components/kit";
+import { StatusPill } from "@/components/kit";
 import { usePersona } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { challenges } from "@/data/challenges";
@@ -17,7 +17,9 @@ import { useGame, useMyGame } from "@/lib/store/game";
 import type { Challenge, Cohort } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const COHORTS = [...new Set(challenges.map((c) => c.cohort))];
+// Only the teams that have a persona to play.
+const PLAYABLE: Cohort[] = ["doctor", "surgeon", "nurse", "pharmacy", "insurance"];
+const COHORTS = PLAYABLE.filter((c) => challenges.some((ch) => ch.cohort === c));
 
 function Play({ ch, onBack, onNext, hasNext }: { ch: Challenge; onBack: () => void; onNext: () => void; hasNext: boolean }) {
   const persona = usePersona();
@@ -38,7 +40,7 @@ function Play({ ch, onBack, onNext, hasNext }: { ch: Challenge; onBack: () => vo
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" /> All challenges
       </button>
@@ -110,7 +112,7 @@ function Play({ ch, onBack, onNext, hasNext }: { ch: Challenge; onBack: () => vo
                   </Button>
                 )}
                 <Button size="lg" variant="outline" onClick={onBack}>
-                  Back to arena
+                  All challenges
                 </Button>
               </div>
             </motion.div>
@@ -128,11 +130,13 @@ function Play({ ch, onBack, onNext, hasNext }: { ch: Challenge; onBack: () => vo
   );
 }
 
-export default function ArenaPage() {
+export function TeamChallenges() {
   const persona = usePersona();
   const g = useMyGame();
   const hasOwn = COHORTS.includes(persona.cohort);
-  const [cohort, setCohort] = useState<Cohort>(hasOwn ? persona.cohort : "insurance");
+  // The persona loads from the browser after the first render, so the default follows it.
+  const [picked, setCohort] = useState<Cohort | null>(null);
+  const cohort: Cohort = picked ?? (hasOwn ? persona.cohort : "doctor");
   const [openId, setOpenId] = useState<string | null>(null);
   const list = useMemo(() => challenges.filter((c) => c.cohort === cohort), [cohort]);
   const open = list.find((c) => c.id === openId);
@@ -144,20 +148,20 @@ export default function ArenaPage() {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Training arena"
-        description="Short “spot the error” challenges. Each shows an AI draft with one planted mistake. Finding it is the skill the hospital needs most: staff who check AI output instead of trusting it blindly."
-        actions={
-          g && (
-            <StatusPill tone={solvedCount === list.length && list.length > 0 ? "success" : "brand"} size="md" icon={Swords}>
-              {solvedCount} of {list.length} solved
-            </StatusPill>
-          )
-        }
-      />
+    <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" data-testid="team-challenges">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">Team challenges</h2>
+          <p className="mt-1 text-sm text-muted-foreground">An AI draft with one planted mistake. Find it against your team's own SOPs and policies. No timer, no speed bonus.</p>
+        </div>
+        {g && (
+          <StatusPill tone={solvedCount === list.length && list.length > 0 ? "success" : "brand"} size="md" icon={Swords}>
+            {solvedCount} of {list.length} solved
+          </StatusPill>
+        )}
+      </div>
 
-      <div className="mb-5 flex flex-wrap gap-1.5" role="tablist" aria-label="Cohort">
+      <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Team">
         {COHORTS.map((c) => (
           <button key={c} type="button" role="tab" aria-selected={cohort === c} onClick={() => setCohort(c)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition-colors", cohort === c ? "border-brand bg-brand-soft text-brand-strong" : "border-border text-muted-foreground hover:bg-muted")}>
             {cohortLabels[c]}
@@ -166,13 +170,13 @@ export default function ArenaPage() {
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="challenge-list">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="challenge-list">
         {list.map((c, i) => {
           const st = g?.arena[c.id];
           return (
-            <button key={c.id} type="button" onClick={() => setOpenId(c.id)} data-testid="challenge-card" className="group flex flex-col rounded-xl border border-border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+            <button key={c.id} type="button" onClick={() => setOpenId(c.id)} data-testid="challenge-card" className="group flex flex-col rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-brand/40">
               <div className="flex items-center justify-between">
-                <span className="grid size-8 place-items-center rounded-lg bg-brand-soft text-sm font-semibold text-brand">{i + 1}</span>
+                <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-xs font-semibold text-brand">{i + 1}</span>
                 {st?.solved ? (
                   <StatusPill tone="success">Solved</StatusPill>
                 ) : st?.attempts ? (
@@ -183,21 +187,15 @@ export default function ArenaPage() {
                   <span className="rounded-full bg-xp-soft px-2 py-0.5 text-[11px] font-semibold text-xp">+30 XP</span>
                 )}
               </div>
-              <h2 className="mt-3.5 text-[15px] font-semibold tracking-tight">{c.title}</h2>
-              <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-muted-foreground">{c.scenario}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-brand">
+              <h3 className="mt-3 text-sm font-semibold tracking-tight">{c.title}</h3>
+              <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{c.scenario}</p>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">
                 {c.draftTitle} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </span>
             </button>
           );
         })}
       </div>
-
-      <Panel className="mt-6" title="Why an arena?">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Hospital AI fails when staff either ignore it or accept it without checking. The arena trains the second habit out. It is also how a new joiner learns the hospital's own rules: every answer links to the SOP or policy clause it comes from. No timer, no speed bonus.
-        </p>
-      </Panel>
-    </>
+    </section>
   );
 }

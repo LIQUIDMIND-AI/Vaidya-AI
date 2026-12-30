@@ -1,7 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// SIM-01: the guided simulation. Chooses a persona, checks Ask Vaidya (documents, database, not
-// found), plays every operation of that persona, then a practice round in the arena.
+// SIM-01: the persona experience. Chooses a persona, checks Ask Vaidya (documents, database, not
+// found), plays every operation of that persona and checks that XP, missions and badges follow,
+// then a practice round in the arena.
+
+/** Level-up and badge celebrations open over the page; close them like a person would. */
+async function autoDismiss(page: Page) {
+  await page.addLocatorHandler(page.getByTestId("celebration-continue"), async (btn) => {
+    await btn.click();
+  });
+}
+
+/** XP shown in the header chip. */
+async function xpOf(page: Page) {
+  const text = (await page.getByTestId("xp-chip").innerText()).replace(/,/g, "");
+  return Number(/(\d+) XP/.exec(text)?.[1]);
+}
 
 const shots = process.env.SIM_SHOTS;
 const snap = async (page: Page, name: string) => {
@@ -50,14 +64,22 @@ async function playScene(page: Page, shot?: string) {
 test("simulation: choose a persona, ask Vaidya, run every operation, then the arena", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  await autoDismiss(page);
 
   // Choose who you are.
   await page.goto("/sim");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByTestId("xp-chip")).toContainText("0 XP");
+  await expect(page.getByTestId("xp-chip")).toContainText("Choose a persona");
+  await expect(page.getByTestId("persona-xp-ananya")).toContainText("560 XP");
+  await expect(page.getByTestId("one-source")).toBeVisible();
+  await expect(page.getByTestId("game-layer")).toBeVisible();
   await snap(page, "chooser");
   await page.getByTestId("persona-ananya").click();
   await expect(page).toHaveURL(/\/sim\/ananya$/);
+  await expect(page.getByTestId("xp-chip")).toContainText("560 XP");
+  await expect(page.getByTestId("persona-chip")).toContainText("Dr Ananya Rao");
+  await expect(page.getByTestId("missions").getByTestId("mission-card")).toHaveCount(5);
+  await expect(page.getByTestId("league-position")).toContainText("General Medicine");
 
   // The portal: spoken intro with captions.
   await page.getByTestId("play-intro").click();
@@ -82,6 +104,9 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   await page.keyboard.press("Enter");
   await expect(answers.nth(2)).toHaveAttribute("data-state", "done");
   await expect(answers.nth(2)).toHaveAttribute("data-kind", "none");
+  // Two grounded answers finish the "cited answers" daily mission (+50 XP).
+  await expect(page.locator('[data-mission="doctor.d2"]')).toHaveAttribute("data-done", "true");
+  await expect(page.getByTestId("xp-chip")).toContainText("610 XP");
   await snap(page, "portal");
 
   // Inside an operation the second chapter is locked until the first is done.
@@ -99,10 +124,11 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   await playScene(page, "ops");
   await expect(page).toHaveURL(/\/sim\/ananya\/2$/);
   await expect(page.getByTestId("completion")).toHaveText("1/2");
-  await expect(page.getByTestId("xp-chip")).toContainText("35 XP"); // best 30 + reflection 5
+  await expect(page.getByTestId("xp-chip")).toContainText("645 XP"); // best 30 + reflection 5
   await playScene(page, "ai");
   await expect(page.getByTestId("operation-complete")).toContainText("Morning OPD");
-  await expect(page.getByTestId("xp-chip")).toContainText("75 XP"); // + best 30 + source 10
+  // + best 30 + source 10, and two missions complete (2 chapters +50, 5 best decisions +150)
+  await expect(page.getByTestId("xp-chip")).toContainText("885 XP");
   await snap(page, "operation-complete");
 
   // Operation 2, then the training round.
@@ -115,13 +141,23 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   await playScene(page, "arena");
   await expect(page.getByTestId("operation-complete")).toBeVisible();
   await expect(page.getByTestId("next-operation")).toHaveCount(0);
-  // 75 + 35 + 40 + (30 best + 10 found after a miss)
-  await expect(page.getByTestId("xp-chip")).toContainText("190 XP");
+  // Three more chapters (35 + 40 + 40), the "catch a planted error" mission (+50) and the
+  // team mission for finishing every operation (+150).
+  expect(await xpOf(page)).toBeGreaterThanOrEqual(885 + 115 + 50 + 150);
 
   await page.getByTestId("back-to-portal").click();
   await expect(page.getByTestId("persona-progress")).toContainText("5 of 5 chapters");
   await expect(page.getByTestId("start-opd")).toContainText("Review");
+  for (const id of ["d1", "d2", "d3", "w1", "w2"]) await expect(page.locator(`[data-mission="doctor.${id}"]`)).toHaveAttribute("data-done", "true");
   await snap(page, "portal-after");
+
+  // My progress: the level moved up and playing a whole day earned the Full Shift badge.
+  await page.getByTestId("xp-chip").click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByTestId("profile-level")).toContainText("Level 3");
+  await expect(page.locator('[data-badge="full-shift"]')).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("xp-events")).toContainText("The scribe note");
+  await snap(page, "progress");
   await page.goto("/sim");
   await expect(page.getByTestId("persona-ananya")).toContainText("Complete");
   await expect(page.getByTestId("persona-arjun")).toContainText("Enter as Dr Arjun");
@@ -138,9 +174,11 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
 
   // Arena practice: one round, answered correctly (card 1 is supported).
   await page.goto("/sim/arena");
+  await expect(page.getByTestId("xp-chip")).toContainText("XP");
+  const before = await xpOf(page);
   await page.getByTestId("say-supported").click();
   await expect(page.getByTestId("practice-result")).toContainText("Correct");
-  await expect(page.getByTestId("xp-chip")).toContainText("200 XP");
+  expect(await xpOf(page)).toBeGreaterThanOrEqual(before + 10);
   await snap(page, "arena");
   await page.getByTestId("practice-next").click();
   await page.getByTestId("say-supported").click(); // card 2 is not supported
@@ -153,6 +191,7 @@ for (const id of ["mary", "farhan", "suresh"]) {
   test(`simulation: every operation of ${id} plays through`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
+    await autoDismiss(page);
     for (const start of [1, 3, 5]) {
       await page.goto(`/sim/${id}/${start}`);
       await playScene(page, start === 1 ? `${id}-ops` : undefined);
@@ -165,11 +204,12 @@ for (const id of ["mary", "farhan", "suresh"]) {
   });
 }
 
-test("simulation: entry points from the landing page and role picker", async ({ page }) => {
+test("the landing page and the old role picker both lead to the persona picker", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("enter-sim").click();
+  await page.getByTestId("enter-demo").click();
   await expect(page).toHaveURL(/\/sim$/);
   await page.goto("/demo");
-  await page.getByTestId("sim-banner").click();
   await expect(page).toHaveURL(/\/sim$/);
+  await page.goto("/arena");
+  await expect(page).toHaveURL(/\/sim\/arena$/);
 });

@@ -1,23 +1,19 @@
-// FR-01: landing page. A one-line pitch, three value points and an "Enter demo" button.
+// FR-01: landing page. A one-line pitch, three value points and an "Enter demo" button that
+// opens the persona picker.
 
 import Link from "next/link";
 import {
-  ArrowRight, BadgeCheck, BookOpenCheck, Cable, Check, ClipboardCheck, Database, FileText, Flame, Globe, HeartPulse, History, IndianRupee, Microscope, PenLine, ShieldCheck, Sparkles, Stethoscope, Target, Timer, Trophy, UsersRound, Workflow,
+  ArrowRight, BadgeCheck, BookOpenCheck, Cable, Check, ClipboardCheck, Database, FileText, Flame, Globe, HeartPulse, History, IndianRupee, PenLine, ShieldCheck, Sparkles, Target, Timer, Trophy,
 } from "lucide-react";
 import { PrototypeBanner } from "@/components/shell/banner";
 import { Logo } from "@/components/shell/logo";
+import { Icon } from "@/components/kit/icon";
+import { TOTAL_SCENES, simPersonas } from "@/data/sim";
 
 const values = [
   { icon: Timer, title: "Time back to patient care", body: "Notes, discharge summaries, handovers and insurer replies arrive as drafts. Staff check and sign instead of typing from scratch." },
   { icon: IndianRupee, title: "Paid faster, with fewer deductions", body: "Pre-auths and claims are checked against each insurer's own rules before they are sent, with the clause cited for every gap." },
   { icon: ShieldCheck, title: "Governance built in", body: "Every answer shows its source, every draft needs a named person to approve it, and every action lands in a tamper-evident audit trail." },
-];
-
-const groups = [
-  { icon: Stethoscope, title: "Clinical", items: ["Doctors", "7 specialty views", "Surgeons and post-op", "Nurses", "ICU / CCU", "Dietician"] },
-  { icon: Microscope, title: "Diagnostics", items: ["Lab and phlebotomy", "ECG and ECHO", "Radiography", "Radiology reporting"] },
-  { icon: Workflow, title: "Operations", items: ["Front desk", "Case workers", "Insurance desk", "Pharmacy store", "Stores: Stock Keeper", "Beds: Flow Master", "Support and attenders"] },
-  { icon: UsersRound, title: "Leadership", items: ["Hospital AI level", "Value delivered", "Adoption and league", "Governance and audit"] },
 ];
 
 const engines = [
@@ -101,12 +97,12 @@ export default function LandingPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Logo />
           <nav aria-label="Sections" className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-            <a href="#workspaces" className="hover:text-foreground">Workspaces</a>
+            <a href="#personas" className="hover:text-foreground">Personas</a>
             <a href="#one-source" className="hover:text-foreground">One source</a>
             <a href="#game" className="hover:text-foreground">Game layer</a>
             <a href="#roadmap" className="hover:text-foreground">Roadmap</a>
           </nav>
-          <Link href="/demo" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85">
+          <Link href="/sim" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85">
             Enter demo <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -128,18 +124,15 @@ export default function LandingPage() {
                 On one source of truth. Vaidya takes on the hospital's paperwork with audit trails built in, so doctors and nurses get their time back and the hospital gets paid faster.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/demo" data-testid="enter-demo" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-[15px] font-medium text-primary-foreground shadow-lg shadow-brand/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90">
+                <Link href="/sim" data-testid="enter-demo" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-[15px] font-medium text-primary-foreground shadow-lg shadow-brand/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90">
                   Enter demo <ArrowRight className="size-4" />
                 </Link>
-                <Link href="/sim" data-testid="enter-sim" className="inline-flex h-12 items-center gap-2 rounded-xl border border-border bg-card px-6 text-[15px] font-medium transition-all hover:-translate-y-0.5 hover:border-brand/40">
-                  Try the simulation
-                </Link>
-                <a href="#workspaces" className="inline-flex h-12 items-center rounded-xl border border-border bg-card px-5 text-[15px] font-medium transition-colors hover:bg-muted">
+                <a href="#personas" className="inline-flex h-12 items-center rounded-xl border border-border bg-card px-5 text-[15px] font-medium transition-colors hover:bg-muted">
                   See what is inside
                 </a>
               </div>
               <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-border pt-6">
-                {[["14", "role workspaces"], ["21", "hospital roles covered"], ["1", "shared knowledge hub"]].map(([n, l]) => (
+                {[[String(simPersonas.length), "personas to step into"], [String(TOTAL_SCENES), "guided chapters"], ["1", "shared knowledge hub"]].map(([n, l]) => (
                   <div key={l}>
                     <dt className="sr-only">{l}</dt>
                     <dd className="tabular text-3xl font-semibold tracking-tight text-brand-strong">{n}</dd>
@@ -165,22 +158,31 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Workspaces */}
-        <section id="workspaces" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
+        {/* Personas */}
+        <section id="personas" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
           <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">Every staff group, not just doctors</p>
-          <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">A workspace for each role, with its own AI tools, missions and metrics</h2>
+          <h2 className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight">Step into a role and work through their day, with the AI beside you</h2>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">Each persona has three operations. In every chapter the AI drafts or answers, and you check it, question it and decide.</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {groups.map((g) => (
-              <div key={g.title} className="rounded-2xl border border-border bg-card p-5">
-                <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand"><g.icon className="size-[18px]" /></span>
-                <h3 className="mt-3.5 text-[15px] font-semibold">{g.title}</h3>
+            {simPersonas.map((p) => (
+              <Link key={p.id} href={`/sim/${p.id}`} className="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-brand/40">
+                <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand"><Icon name={p.icon} className="size-[18px]" /></span>
+                <h3 className="mt-3.5 text-[15px] font-semibold">{p.name}</h3>
+                <p className="text-xs text-muted-foreground">{p.role}</p>
                 <ul className="mt-2.5 space-y-1.5">
-                  {g.items.map((i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground"><span className="size-1 rounded-full bg-brand/50" />{i}</li>
+                  {p.operations.map((o) => (
+                    <li key={o.id} className="flex items-start gap-2 text-sm text-muted-foreground"><span className="mt-2 size-1 shrink-0 rounded-full bg-brand/50" />{o.title}</li>
                   ))}
                 </ul>
-              </div>
+              </Link>
             ))}
+            <Link href="/sim" className="flex flex-col justify-between rounded-2xl border border-dashed border-brand/40 bg-brand-soft/40 p-5 transition-colors hover:bg-brand-soft/70">
+              <div>
+                <h3 className="text-[15px] font-semibold">Who are you today?</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">Pick a persona. Each one keeps its own XP, missions and badges.</p>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-strong">Choose a persona <ArrowRight className="size-4" /></span>
+            </Link>
           </div>
         </section>
 
@@ -192,7 +194,7 @@ export default function LandingPage() {
                 <p className="text-xs font-semibold tracking-[0.12em] text-brand uppercase">One source</p>
                 <h2 className="mt-2 text-3xl font-semibold tracking-tight">One knowledge hub and one data layer. No copies per department.</h2>
                 <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-                  When the doctor signs a discharge summary, the case worker's board moves, the insurance desk sees it, and the patient's timeline shows it. Ask a question in any workspace and the answer cites the same SOP page.
+                  The doctor, the nurse, the pharmacist and the insurance desk all ask the same assistant. The answer cites the same SOP page or the same database rows, whoever asks.
                 </p>
                 <ul className="mt-6 space-y-3 text-sm">
                   {[[BookOpenCheck, "Cited answers", "from SOPs, NABH standards, insurer policies and the formulary"], [History, "Audit trail", "on every AI suggestion, edit and approval"], [ClipboardCheck, "Human sign-off", "before anything reaches a record, an insurer or a patient"]].map(([I, t, d]) => {
@@ -222,18 +224,18 @@ export default function LandingPage() {
                 <div className="mx-auto h-6 w-px bg-border" />
                 <div className="rounded-xl border border-brand/30 bg-brand-soft/60 p-4 text-center">
                   <p className="flex items-center justify-center gap-2 text-sm font-semibold text-brand-strong"><Cable className="size-4" /> One knowledge hub · one data layer</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Ask Vaidya · Patient drawer · Audit trail</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Ask Vaidya · Knowledge hub · Connected sources</p>
                 </div>
                 <div className="mx-auto h-6 w-px bg-border" />
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {["Clinical", "Diagnostics", "Operations", "Leadership"].map((g) => (
+                  {["Doctors", "Nursing", "Pharmacy", "Insurance desk"].map((g) => (
                     <div key={g} className="rounded-lg border border-border bg-card px-2 py-2.5 text-center text-xs font-medium">{g}</div>
                   ))}
                 </div>
                 <div className="mx-auto h-6 w-px bg-border" />
                 <div className="rounded-xl border border-xp/30 bg-xp-soft/50 p-3 text-center">
-                  <p className="flex items-center justify-center gap-2 text-sm font-semibold"><Trophy className="size-4 text-xp" /> Game layer across all workspaces</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Missions · XP and levels · Badges · Arena · Drills · League</p>
+                  <p className="flex items-center justify-center gap-2 text-sm font-semibold"><Trophy className="size-4 text-xp" /> Game layer across all personas</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Missions · XP and levels · Badges · Arena · League</p>
                 </div>
               </div>
             </div>
@@ -311,10 +313,10 @@ export default function LandingPage() {
 
             <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-2xl bg-brand-strong px-8 py-9 text-white sm:flex-row sm:items-center dark:bg-brand-soft dark:text-foreground">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight">See it from every desk in the hospital</h2>
+                <h2 className="text-2xl font-semibold tracking-tight">Step into any desk in the hospital</h2>
                 <p className="mt-1.5 text-sm text-white/75 dark:text-muted-foreground">A 10-minute walk-through on synthetic data. No login needed.</p>
               </div>
-              <Link href="/demo" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-brand-strong transition-transform hover:-translate-y-0.5 dark:bg-brand dark:text-primary-foreground">
+              <Link href="/sim" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-6 text-[15px] font-medium text-brand-strong transition-transform hover:-translate-y-0.5 dark:bg-brand dark:text-primary-foreground">
                 Enter demo <ArrowRight className="size-4" />
               </Link>
             </div>

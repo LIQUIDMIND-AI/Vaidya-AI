@@ -79,7 +79,7 @@ export function Celebrations() {
             <h2 className="relative mt-1 text-xl font-semibold tracking-tight">{badge ? badge.name : `You are now a ${level!.title}`}</h2>
             <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">{badge ? badge.description : level!.meaning + "."}</p>
             {level && <p className="relative mt-3 rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground">For the hospital, level {level.level} means: {level.hospital.toLowerCase()}.</p>}
-            <Button className="relative mt-6 w-full" size="lg" onClick={shift} autoFocus>
+            <Button className="relative mt-6 w-full" size="lg" onClick={shift} autoFocus data-testid="celebration-continue">
               Continue
             </Button>
           </motion.div>

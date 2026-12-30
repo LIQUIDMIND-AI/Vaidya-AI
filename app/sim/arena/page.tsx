@@ -1,16 +1,21 @@
 "use client";
 
-// SIM-01: training arena. Quick practice rounds (does the source support the AI's claim?), the
-// practice scenes from each persona, the level ladder and how XP is earned.
+// SIM-01, FR-17: training arena. Quick practice rounds (does the source support the AI's claim?),
+// team "spot the error" challenges, the arena chapter from each persona, the level ladder and how
+// XP is earned. Everything here pays into the same XP, missions and badges as the scenarios.
 
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BookOpen, Check, CircleCheck, CircleX, RotateCcw, Sparkles, Zap } from "lucide-react";
-import { Bar, Crumbs, LevelCard, TrackBadge, useXp } from "@/components/sim/chrome";
+import { TeamChallenges } from "@/components/game/team-challenges";
+import { Bar, LevelCard, TrackBadge, useXp } from "@/components/sim/chrome";
 import { Button } from "@/components/ui/button";
-import { SIM_LEVELS, XP, practiceCards, simPersonas } from "@/data/sim";
+import { EARNING_RULES, LEVELS, NEVER_REWARDED } from "@/data/game-rules";
+import { XP, practiceCards, simPersonas } from "@/data/sim";
+import { num } from "@/lib/format";
 import { sceneKey, useHydrated, useSim } from "@/lib/store/sim";
+import { completePractice } from "@/lib/store/sim-game";
 import { cn } from "@/lib/utils";
 
 function Practice() {
@@ -30,6 +35,7 @@ function Practice() {
   const pick = (ok: boolean) => {
     setAt(index);
     answer(card.id, ok);
+    if (ok) completePractice(card.id);
   };
 
   return (
@@ -89,7 +95,7 @@ function Practice() {
               {correct} / {practiceCards.length}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              rounds correct, <span className="font-semibold text-foreground">+{correct * XP.practice} XP</span> earned from practice
+              rounds correct. Each round pays <span className="font-semibold text-foreground">+{XP.practice} XP</span> the first time you get it right.
             </p>
             <Button
               variant="outline"
@@ -114,8 +120,8 @@ function ArenaScenes() {
   const runs = useSim((s) => s.runs);
   return (
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-tight">Spot the error</h2>
-      <p className="mt-1 text-sm text-muted-foreground">The training round from each persona. Open any of them at any time.</p>
+      <h2 className="text-lg font-semibold tracking-tight">Arena chapters</h2>
+      <p className="mt-1 text-sm text-muted-foreground">The training chapter from each persona's day. Open any of them at any time.</p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {simPersonas.map((p) => {
           const i = p.scenes.findIndex((s) => s.track === "arena");
@@ -127,7 +133,7 @@ function ArenaScenes() {
                 <TrackBadge track="arena" />
                 {done && <Check className="size-4 text-success" aria-label="Done" />}
               </div>
-              <p className="mt-3 text-sm font-semibold">{scene.title.replace("Arena: ", "")}</p>
+              <p className="mt-3 text-sm font-semibold">{scene.title.replace("Arena: ", "").replace(/^./, (c) => c.toUpperCase())}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {p.name} · {done ? "Review" : "Ready to play"}
               </p>
@@ -146,24 +152,18 @@ function ArenaScenes() {
   );
 }
 
-const rules: [string, number][] = [
-  ["Best decision in a scene", XP.best],
-  ["Workable decision", XP.ok],
-  ["Find the planted error first try", XP.spotFirst],
-  ["Find it after a miss", XP.spotLater],
-  ["Open a source before deciding", XP.source],
-  ["Correct practice round", XP.practice],
-  ["Write a reflection", XP.reflection],
-];
-
 export default function ArenaPage() {
   const { xp, level } = useXp();
   return (
     <>
-      <Crumbs items={[{ label: "Personas", href: "/sim" }, { label: "Training arena" }]} />
       <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Training arena</h1>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">Hospital AI fails when staff ignore it or accept it without checking. The arena trains the checking habit: short rounds, every answer linked to its source.</p>
+          </div>
           <Practice />
+          <TeamChallenges />
           <ArenaScenes />
         </div>
         <aside className="space-y-5">
@@ -171,14 +171,14 @@ export default function ArenaPage() {
           <section className="rounded-2xl border border-border bg-card p-5">
             <h2 className="text-[15px] font-semibold">Levels</h2>
             <ol className="mt-3 space-y-1.5">
-              {SIM_LEVELS.map((l) => {
-                const reached = xp >= l.at;
+              {LEVELS.map((l) => {
+                const reached = xp >= l.xp;
                 const current = l.level === level.level;
                 return (
                   <li key={l.level} className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm", current && "bg-xp-soft")}>
                     <span className={cn("grid size-7 place-items-center rounded-lg text-xs font-semibold tabular", reached ? "bg-xp text-white dark:text-background" : "bg-muted text-muted-foreground")}>{l.level}</span>
                     <span className={cn("flex-1 font-medium", !reached && "text-muted-foreground")}>{l.title}</span>
-                    <span className="text-xs text-muted-foreground tabular">{l.at} XP</span>
+                    <span className="text-xs text-muted-foreground tabular">{num(l.xp)} XP</span>
                   </li>
                 );
               })}
@@ -189,14 +189,14 @@ export default function ArenaPage() {
               <Zap className="size-4 text-xp" aria-hidden /> How XP is earned
             </h2>
             <ul className="mt-3 divide-y divide-border/70">
-              {rules.map(([label, n]) => (
-                <li key={label} className="flex items-center justify-between gap-3 py-2 text-[13px]">
-                  <span>{label}</span>
-                  <span className="font-semibold text-xp tabular">+{n}</span>
+              {EARNING_RULES.map((r) => (
+                <li key={r.label} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                  <span>{r.label}</span>
+                  <span className="shrink-0 font-semibold text-xp tabular">{r.xp}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Never rewarded: speed, volume or the clinical decision itself.</p>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Never rewarded: {NEVER_REWARDED.map((n) => n.charAt(0).toLowerCase() + n.slice(1)).join("; ")}.</p>
           </section>
         </aside>
       </div>

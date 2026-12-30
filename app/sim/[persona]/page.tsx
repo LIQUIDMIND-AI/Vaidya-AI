@@ -1,17 +1,26 @@
 "use client";
 
-// SIM-01: a persona's portal. After choosing who you are, this is your day: the operations to
-// work through, Ask Vaidya grounded in the hospital's documents and database, and your progress.
+// SIM-01: a persona's portal. After choosing who you are, this is your day: missions, the
+// operations to work through, Ask Vaidya grounded in the hospital's documents and database, and
+// the game layer (level, badges, your team's place in the league).
 
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Clock3, Eye, Lock, MapPin, Play, Square, Swords, Zap } from "lucide-react";
+import { useEffect } from "react";
+import { ArrowRight, Check, Clock3, Eye, Lock, MapPin, Play, Square, Swords, Trophy, Zap } from "lucide-react";
+import { BadgeMedal } from "@/components/game/bits";
+import { MissionCard } from "@/components/game/home";
+import { useLeague } from "@/components/game/league";
 import { SimAsk } from "@/components/sim/ask";
-import { Bar, Crumbs, LevelCard, TrackBadge } from "@/components/sim/chrome";
+import { Bar, LevelCard, TrackBadge } from "@/components/sim/chrome";
 import { Portrait, useNarration } from "@/components/sim/portrait";
 import { Icon } from "@/components/kit/icon";
 import { firstName, opsOf, simPersonaById, type SimOp, type SimPersona } from "@/data/sim";
+import { ACTIVE_BADGES, BADGES, MISSIONS } from "@/data/game-rules";
+import { personaById } from "@/data/personas";
+import { useMyGame } from "@/lib/store/game";
+import { playAs } from "@/lib/store/sim-game";
 import { opProgress, personaProgress, sceneKey, sceneUnlocked, useHydrated, useSim, type SceneRun } from "@/lib/store/sim";
 import { cn } from "@/lib/utils";
 
@@ -65,14 +74,89 @@ function OperationCard({ persona, op, no, runs }: { persona: SimPersona; op: Sim
         </span>
         <Bar value={(pr.done / pr.total) * 100} className="flex-1" />
         <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-xp tabular">
-          <Zap className="size-3" aria-hidden /> {pr.xp} XP
+          <Zap className="size-3" aria-hidden /> {pr.xp} XP earned
         </span>
       </div>
     </motion.li>
   );
 }
 
+/** FR-13: today's and this week's missions for the persona's team. */
+function Missions({ persona }: { persona: SimPersona }) {
+  const g = useMyGame();
+  const cohort = personaById(persona.id)?.cohort;
+  const missions = MISSIONS.filter((m) => m.cohort === cohort).sort((a, b) => (a.period === b.period ? 0 : a.period === "daily" ? -1 : 1));
+  if (!g || missions.length === 0) return null;
+  const done = missions.filter((m) => g.missions[m.id]?.done).length;
+  return (
+    <section aria-label="Missions" data-testid="missions">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight">Missions</h2>
+        <p className="text-xs text-muted-foreground tabular">
+          {done} of {missions.length} done · daily +50 XP, weekly +150 XP
+        </p>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {missions.map((m) => {
+          const st = g.missions[m.id] ?? { progress: m.progress, done: false };
+          return <MissionCard key={m.id} mission={m} progress={st.progress} done={st.done || st.progress >= m.target} />;
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** FR-14, FR-16: badges earned so far and where the persona's team stands this week. */
+function GameCard({ persona }: { persona: SimPersona }) {
+  const g = useMyGame();
+  const league = useLeague();
+  const team = personaById(persona.id)?.team;
+  const mine = league.find((t) => t.team === team);
+  if (!g) return null;
+  const badges = BADGES.filter((b) => ACTIVE_BADGES.includes(b.id));
+  const earned = badges.filter((b) => g.badges.includes(b.id));
+  const shown = [...earned, ...badges.filter((b) => !g.badges.includes(b.id))].slice(0, 5);
+  return (
+    <section className="rounded-2xl border border-border bg-card" data-testid="game-card">
+      <Link href="/profile" className="group block p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold">Badges</h2>
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-brand">
+            {earned.length} of {badges.length} earned <ArrowRight className="size-3.5" aria-hidden />
+          </span>
+        </div>
+        <ul className="mt-3 flex justify-between gap-2">
+          {shown.map((b) => (
+            <li key={b.id} title={`${b.name}: ${b.rule}`}>
+              <BadgeMedal badge={b} earned={g.badges.includes(b.id)} className="size-12" />
+              <span className="sr-only">
+                {b.name} ({g.badges.includes(b.id) ? "earned" : "not yet earned"})
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Link>
+      {mine && (
+        <Link href="/league" className="group flex items-center gap-3 border-t border-border p-4 transition-colors hover:bg-muted/40" data-testid="league-position">
+          <span className="grid size-10 place-items-center rounded-xl bg-xp-soft text-xp">
+            <Trophy className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">
+              {mine.team} is #{mine.rank} of {league.length}
+            </span>
+            <span className="block text-xs text-muted-foreground">Department league, this week. Teams, never individuals.</span>
+          </span>
+          <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </Link>
+      )}
+    </section>
+  );
+}
+
 function Portal({ persona }: { persona: SimPersona }) {
+  // Opening a portal is choosing who you are: XP, missions and Ask Vaidya follow this persona.
+  useEffect(() => playAs(persona.id), [persona.id]);
   const hydrated = useHydrated();
   const allRuns = useSim((s) => s.runs);
   const runs = hydrated ? allRuns : {};
@@ -83,8 +167,6 @@ function Portal({ persona }: { persona: SimPersona }) {
 
   return (
     <>
-      <Crumbs items={[{ label: "Choose a persona", href: "/sim" }, { label: persona.name }]} />
-
       {/* The stage: who you are today */}
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-strong via-brand to-brand-strong text-white dark:from-card dark:via-brand-soft dark:to-card dark:text-foreground">
         <div aria-hidden className="absolute inset-0 bg-dots opacity-20" />
@@ -129,15 +211,19 @@ function Portal({ persona }: { persona: SimPersona }) {
                 </div>
               ))}
               <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur" data-testid="persona-progress">
-                <dt className="text-[10px] font-semibold tracking-[0.1em] uppercase opacity-70">Your progress</dt>
+                <dt className="text-[10px] font-semibold tracking-[0.1em] uppercase opacity-70">Chapters</dt>
                 <dd className="text-[13px] font-semibold tabular">
-                  {pr.done} of {pr.total} chapters · {pr.xp} XP
+                  {pr.done} of {pr.total} chapters done
                 </dd>
               </div>
             </dl>
           </div>
         </div>
       </section>
+
+      <div className="mx-auto w-full max-w-6xl px-5 pt-6">
+        <Missions persona={persona} />
+      </div>
 
       <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0">
@@ -153,13 +239,14 @@ function Portal({ persona }: { persona: SimPersona }) {
         <aside className="space-y-5">
           <SimAsk persona={persona} />
           <LevelCard />
+          <GameCard persona={persona} />
           <Link href="/sim/arena" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-xp/50">
             <span className="grid size-10 place-items-center rounded-xl bg-xp-soft text-xp">
               <Swords className="size-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold">Training arena</span>
-              <span className="block text-xs text-muted-foreground">Quick practice rounds, levels and XP rules</span>
+              <span className="block text-xs text-muted-foreground">Practice rounds and team challenges</span>
             </span>
             <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-xp" aria-hidden />
           </Link>

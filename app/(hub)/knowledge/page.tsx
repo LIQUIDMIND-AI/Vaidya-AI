@@ -59,7 +59,7 @@ export default function KnowledgeHubPage() {
     <>
       <PageHeader
         title="Knowledge hub"
-        description="One library for the whole hospital. Every workspace asks questions of the same documents, so there are no copies per department."
+        description="One library for the whole hospital. Every persona asks questions of the same documents, so there are no copies per department."
         actions={
           <>
             <input ref={fileRef} type="file" accept=".pdf,application/pdf" className="sr-only" aria-label="Choose a PDF to upload" onChange={(e) => e.target.files?.[0] && ingest(e.target.files[0])} />
@@ -124,10 +124,10 @@ export default function KnowledgeHubPage() {
           ))}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[56rem] text-left text-[13px]" data-testid="docs-table">
+          <table className="w-full min-w-[46rem] text-left text-[13px]" data-testid="docs-table">
             <thead>
               <tr className="border-b border-border/70 text-[11px] tracking-wide text-muted-foreground uppercase">
-                {["Title", "Type", "Source", "Owner", "Version", "Last updated", "Used by"].map((h) => (
+                {["Title", "Type", "Owner", "Last updated", "Used by"].map((h) => (
                   <th key={h} scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">
                     {h}
                   </th>
@@ -139,7 +139,7 @@ export default function KnowledgeHubPage() {
                 const S = sourceIcon[d.source];
                 return (
                   <tr key={d.id} onClick={() => router.push(`/knowledge/${d.id}`)} className={cn("cursor-pointer transition-colors hover:bg-muted/60", freshId === d.id && "bg-success-soft/50")}>
-                    <td className="max-w-[22rem] px-4 py-3">
+                    <td className="max-w-[20rem] px-4 py-3">
                       <Link href={`/knowledge/${d.id}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-2.5 font-medium hover:text-brand">
                         <span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
                           <FileText className="size-3.5" />
@@ -148,23 +148,25 @@ export default function KnowledgeHubPage() {
                         {freshId === d.id && <StatusPill tone="success">New</StatusPill>}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{docTypeLabel[d.type]}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <S className="size-3.5" /> {docSourceLabel[d.source]}
-                      </span>
+                      <p className="text-foreground/90">{docTypeLabel[d.type]}</p>
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                        <S className="size-3" /> {docSourceLabel[d.source]}
+                      </p>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{d.owner}</td>
-                    <td className="tabular px-4 py-3 text-muted-foreground">{d.version}</td>
-                    <td className="tabular px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(d.updatedAt)}</td>
+                    <td className="max-w-[13rem] px-4 py-3 text-muted-foreground">{d.owner}</td>
+                    <td className="tabular px-4 py-3 whitespace-nowrap">
+                      <p className="text-foreground/90">{fmtDate(d.updatedAt)}</p>
+                      <p className="mt-0.5 text-[11.5px] text-muted-foreground">{d.version}</p>
+                    </td>
                     <td className="px-4 py-3">
-                      <div className="flex max-w-56 flex-wrap gap-1">
-                        {d.usedBy.slice(0, 3).map((c) => (
-                          <span key={c} className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] whitespace-nowrap text-muted-foreground">
+                      <div className="flex items-center gap-1 whitespace-nowrap">
+                        {d.usedBy.slice(0, 2).map((c) => (
+                          <span key={c} className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
                             {cohortLabels[c]}
                           </span>
                         ))}
-                        {d.usedBy.length > 3 && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground">+{d.usedBy.length - 3}</span>}
+                        {d.usedBy.length > 2 && <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground">+{d.usedBy.length - 2}</span>}
                       </div>
                     </td>
                   </tr>

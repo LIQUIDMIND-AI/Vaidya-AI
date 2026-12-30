@@ -13,21 +13,21 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Open the site, choose **Try the demo**, and pick a role. "Reset demo" in the role menu (top right)
-puts everything back to the starting state.
+Open the site, choose **Enter demo**, and pick a persona. The reset button (top right) puts
+everything back to the starting state.
 
 | Command | What it does |
 |---------|--------------|
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
 | `npm test` | Unit tests for the game engine |
-| `npm run test:e2e` | Playwright smoke test of the demo script (needs the dev server) |
+| `npm run test:e2e` | Playwright tests of the persona flows (needs a running server; set `BASE_URL` if it is not on port 3000) |
 | `npm run typecheck` | TypeScript check |
 
 ## What is inside
 
-- **Walkthrough:** [`docs/walkthrough.md`](docs/walkthrough.md): what was built, a tour of every
-  workspace and the 10-minute demo script.
+- **Walkthrough:** [`docs/walkthrough.md`](docs/walkthrough.md): what was built, how to get around
+  and the 10-minute demo script.
 - **Spec:** [`docs/spec.md`](docs/spec.md): the full product spec this was built from.
 - **Decisions:** [`docs/decisions.md`](docs/decisions.md): choices made along the way.
 
@@ -35,13 +35,15 @@ puts everything back to the starting state.
 
 ```
 app/(marketing)      Landing page
-app/demo             Role picker
-app/(app)/<cohort>   One folder per workspace (doctor, nurse, insurance, ...)
+app/sim              Persona picker, each persona's day, chapters, training arena
+app/(hub)            One source (ask, knowledge, sources) and Game layer (league, profile)
+app/(app)/<cohort>   Retired workspace screens: kept, but not linked from the app
+components/sim       The shared frame, portraits, chapter player, Ask Vaidya
+components/game      Levels, missions, badges, league, team challenges
+components/ai        Citations, document viewer, flag dialog
 components/kit       Shared UI pieces (panels, pills, tiles, meters)
-components/ai        AI draft card, Ask Vaidya, citations, scribe, history
-components/game      Levels, missions, badges, league
-components/shell     App shell: sidebar, search, role switcher, toasts
-data/                All mock data, game rules and prepared AI content
+data/sim.ts          Personas, operations and chapters
+data/game-rules.ts   XP rules, levels, missions, badges, league teams
 lib/adapters         The only way screens read data (swap these for real services)
 lib/game             Game engine (pure functions, unit-tested)
 lib/store            Client state saved in localStorage

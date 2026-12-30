@@ -6,12 +6,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUp, Database, FileText, SearchX, Sparkles } from "lucide-react";
+import { ArrowUp, Check, Database, FileText, Flag, SearchX, Sparkles } from "lucide-react";
+import { FlagDialog } from "@/components/ai/ai-draft-card";
 import { SourceChips } from "@/components/ai/citations";
 import { Illustrative } from "@/components/kit";
 import type { DbAnswer, SimPersona } from "@/data/sim";
 import { matchAnswer } from "@/lib/adapters/knowledge";
 import { sleep, streamText } from "@/lib/adapters/stream";
+import { useGame } from "@/lib/store/game";
 import type { Citation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +25,10 @@ interface Turn {
   kind: "doc" | "db" | "none";
   citations?: Citation[];
   table?: DbAnswer["table"];
+  reported?: boolean;
 }
+
+const WRONG_REASONS = ["Wrong fact", "Wrong source cited", "Out of date", "Does not answer the question"];
 
 const NOT_FOUND = "I could not find this in the hospital's documents or database, so I will not guess. Try the name of a policy, a patient list or a record.";
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
@@ -70,7 +75,9 @@ function DbTable({ table }: { table: NonNullable<Turn["table"]> }) {
   );
 }
 
-export function SimAsk({ persona, className }: { persona: SimPersona; className?: string }) {
+export function SimAsk({ persona, className, tall }: { persona: SimPersona; className?: string; tall?: boolean }) {
+  const [report, setReport] = useState<Turn | null>(null);
+  const counted = useRef(new Set<string>());
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,6 +117,11 @@ export function SimAsk({ persona, className }: { persona: SimPersona; className?
       patch(id, { text });
     }
     patch(id, { state: "done", text: full, citations: doc?.citations, table: db?.table });
+    // A grounded answer counts towards the "cited answers" mission and badge, once per question.
+    if (kind !== "none" && alive.current && !counted.current.has(q)) {
+      counted.current.add(q);
+      useGame.getState().track("ask.cited");
+    }
     if (alive.current) setBusy(false);
   };
 
@@ -139,7 +151,7 @@ export function SimAsk({ persona, className }: { persona: SimPersona; className?
         </div>
       </header>
 
-      <div ref={scroller} className="scrollbar-thin max-h-[26rem] min-h-40 flex-1 space-y-4 overflow-y-auto bg-surface p-4">
+      <div ref={scroller} className={cn("scrollbar-thin flex-1 space-y-4 overflow-y-auto bg-surface p-4", tall ? "h-[26rem] lg:h-[calc(100dvh-33rem)] lg:min-h-[22rem]" : "max-h-[26rem] min-h-40")}>
         {turns.length === 0 && (
           <p className="px-4 py-8 text-center text-[13px] leading-relaxed text-muted-foreground">
             Ask about a policy, a patient list or a record.
@@ -167,6 +179,19 @@ export function SimAsk({ persona, className }: { persona: SimPersona; className?
                   <p className={cn("mt-2 text-[13px] leading-relaxed whitespace-pre-line", t.state === "streaming" && "stream-caret")}>{t.text}</p>
                   {t.state === "done" && t.citations && <SourceChips citations={t.citations} className="mt-3" />}
                   {t.state === "done" && t.table && <DbTable table={t.table} />}
+                  {t.state === "done" && t.kind !== "none" && (
+                    <div className="mt-3 flex justify-end border-t border-border/60 pt-2">
+                      {t.reported ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                          <Check className="size-3" aria-hidden /> Reported for review
+                        </span>
+                      ) : (
+                        <button type="button" onClick={() => setReport(t)} data-testid="ask-report" className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-danger">
+                          <Flag className="size-3" aria-hidden /> Report a wrong answer
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -205,6 +230,19 @@ export function SimAsk({ persona, className }: { persona: SimPersona; className?
           </button>
         </form>
       </div>
+      {report && (
+        <FlagDialog
+          open
+          onOpenChange={(o) => !o && setReport(null)}
+          targetId={`ask-${persona.id}-${report.id}`}
+          title={`Ask Vaidya · “${report.q.slice(0, 60)}”`}
+          sources={report.citations?.map((c) => c.title.split(":")[0]) ?? (report.table ? [report.table.name] : [])}
+          action="reportAnswer"
+          heading="Report a wrong answer"
+          reasons={WRONG_REASONS}
+          onFlagged={() => patch(report.id, { reported: true })}
+        />
+      )}
     </section>
   );
 }

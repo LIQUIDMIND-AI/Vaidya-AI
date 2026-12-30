@@ -1,112 +1,97 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Follows the 10-minute demo script (docs/walkthrough.md, section 7) on the parts that must land
-// on cue: the pre-auth climbing to 100 with the Clean Claim badge, cross-team links, Ask Vaidya
-// citations and "not found", the arena, and the leadership dashboard.
+// One source and the Game layer, as one persona: Ask Vaidya (cited answer, an honest "not found",
+// reporting a wrong answer), the knowledge hub, connected sources, team challenges in the arena,
+// the department league and My progress.
 
 async function as(page: Page, personaId: string, path: string) {
   await page.addInitScript((id) => {
     if (!sessionStorage.getItem("e2e:seeded")) {
       localStorage.clear();
       sessionStorage.setItem("e2e:seeded", "1");
+      localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: id }, version: 0 }));
     }
-    localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: id }, version: 0 }));
   }, personaId);
+  await page.addLocatorHandler(page.getByTestId("celebration-continue"), async (btn) => {
+    await btn.click();
+  });
   await page.goto(path);
 }
 
-test("landing and role picker", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.goto("/demo");
-  await expect(page.getByTestId("role-grid")).toBeVisible();
-});
-
-test("insurance: pre-auth climbs from 70 to 100 and unlocks Clean Claim", async ({ page }) => {
+test("ask vaidya: cited answer, an honest not-found, and reporting a wrong answer", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await as(page, "suresh", "/insurance/preauth/CLM-1001");
-  await expect(page.getByTestId("readiness-score")).toHaveText("70");
-  await page.getByTestId("fix-hba1c").click();
-  await expect(page.getByTestId("readiness-score")).toHaveText("85");
-  await page.getByTestId("fix-diagnosis").click();
-  await expect(page.getByTestId("readiness-score")).toHaveText("100");
-  await page.waitForTimeout(10_500); // the 10-second review rule
-  await page.getByTestId("send-preauth").click();
-  await expect(page.getByTestId("preauth-sent")).toBeVisible();
-  await page.goto("/profile");
-  await expect(page.locator('[data-badge="clean-claim"]')).toHaveAttribute("data-earned", "true");
-  await page.goto("/insurance");
-  await expect(page.locator('[data-claim="CLM-1001"]')).toHaveAttribute("data-stage", "sent");
+  await as(page, "mary", "/ask");
+  await expect(page.getByTestId("persona-chip")).toContainText("Mary");
+  const answers = page.getByTestId("ask-answer");
+  await page.getByTestId("ask-input").fill("What do I do after a needle-stick injury?");
+  await page.keyboard.press("Enter");
+  await expect(answers.nth(0)).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+  await expect(answers.nth(0)).toHaveAttribute("data-kind", "doc");
+  await expect(answers.nth(0)).toContainText(/needle|injury/i);
+  await page.getByTestId("ask-input").fill("What is the weather tomorrow?");
+  await page.keyboard.press("Enter");
+  await expect(answers.nth(1)).toHaveAttribute("data-kind", "none", { timeout: 30_000 });
+  await expect(answers.nth(1).getByTestId("ask-report")).toHaveCount(0);
+
+  // Reporting a wrong answer needs a reason and earns XP.
+  await answers.nth(0).getByTestId("ask-report").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio").first().click();
+  await dialog.getByTestId("flag-submit").click();
+  await expect(answers.nth(0)).toContainText("Reported for review");
   expect(errors).toEqual([]);
 });
 
-test("ask vaidya: cited answer and an honest not-found", async ({ page }) => {
-  await as(page, "mary", "/ask");
-  const input = page.getByTestId("ask-input");
-  await input.fill("What should I do after a needle-stick injury?");
-  await input.press("Enter");
-  await expect(page.getByTestId("ask-answer").first()).toContainText(/needle|injury/i, { timeout: 30_000 });
-  await input.fill("What is the parking fee for visitors on Sundays?");
-  await input.press("Enter");
-  await expect(page.getByText("I couldn't find this in the hospital's sources.").first()).toBeVisible({ timeout: 30_000 });
+test("one source: knowledge hub and connected sources open in the same frame", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await as(page, "farhan", "/knowledge");
+  await expect(page.getByTestId("main-nav")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Knowledge hub");
+  await page.locator("tbody tr").first().click();
+  await expect(page).toHaveURL(/\/knowledge\/.+/);
+  await page.getByTestId("main-nav").getByRole("link", { name: "Connected sources" }).click();
+  await expect(page).toHaveURL(/\/sources$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
-test("training arena: spot the planted error", async ({ page }) => {
-  await as(page, "suresh", "/arena");
+test("training arena: a team challenge pays into the same XP", async ({ page }) => {
+  await as(page, "suresh", "/sim/arena");
+  const chip = page.getByTestId("xp-chip");
+  const xp = async () => Number(/(\d+) XP/.exec((await chip.innerText()).replace(/,/g, ""))?.[1]);
+  await expect(chip).toContainText("XP");
+  const before = await xp();
   await page.getByTestId("challenge-card").first().click();
   await page.locator('[data-testid="challenge-segment"][data-error="true"]').click();
   await expect(page.getByTestId("challenge-feedback")).toBeVisible();
+  expect(await xp()).toBeGreaterThanOrEqual(before + 30);
 });
 
-test("leadership dashboard and audit log", async ({ page }) => {
-  await as(page, "meera", "/leadership");
-  for (const id of ["maturity", "value-tiles", "adoption", "league-table", "ai-register", "flagged-errors"]) await expect(page.getByTestId(id)).toBeVisible();
-  await page.getByTestId("open-audit").click();
-  await expect(page.getByTestId("audit-table")).toBeVisible();
-  await page.getByTestId("filter-flagged").click();
-  await expect(page.locator('[data-testid="audit-table"] tbody tr').first()).toHaveAttribute("data-action", "flagged");
-});
-
-test("every workspace home opens without a page error", async ({ page }) => {
+test("game layer: league highlights your team and My progress shows only playable badges", async ({ page }) => {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(`${page.url()} ${e}`));
-  const homes: [string, string][] = [
-    ["ananya", "/doctor"], ["vikram", "/surgeon"], ["mary", "/nurse"], ["priya", "/frontdesk"], ["rahul", "/caseworker"],
-    ["suresh", "/insurance"], ["farhan", "/pharmacy"], ["meera", "/leadership"], ["anita", "/icu"], ["kiran", "/diagnostics/lab"],
-    ["shruti", "/dietician"], ["manjunath", "/support"], ["arvind", "/operations"], ["ramesh", "/stores"],
-  ];
-  for (const [persona, path] of homes) {
-    await page.addInitScript((id) => localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: id }, version: 0 })), persona);
-    await page.goto(path);
-    await expect(page.locator("main h1, main h2").first()).toBeVisible();
-  }
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await as(page, "meenal", "/league");
+  await expect(page.locator('[data-testid="league-table"] [data-mine="true"]')).toContainText("Emergency");
+  await page.getByTestId("main-nav").getByRole("link", { name: "My progress" }).click();
+  await expect(page.getByTestId("profile-level")).toContainText("Level 2");
+  await expect(page.getByTestId("impact-wallet")).toBeVisible();
+  await expect(page.locator("[data-badge]")).toHaveCount(10);
+  await expect(page.getByTestId("mission-card")).toHaveCount(5);
   expect(errors).toEqual([]);
 });
 
-test("doctor: a reviewed note completes the mission and reaches level 3; a signed summary reaches other teams", async ({ page }) => {
-  await as(page, "ananya", "/doctor/patient/P021");
-  const approve = page.getByTestId("draft-approve").first();
-  await expect(approve).toBeEnabled({ timeout: 30_000 });
-  await page.waitForTimeout(10_500); // the 10-second review rule
-  await approve.click();
+test("every persona portal opens with missions, and no persona means no XP chip", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/profile");
-  await expect(page.getByTestId("profile-level")).toContainText("Level 3");
-
-  await page.goto("/doctor/discharge/P002");
-  const sign = page.getByTestId("draft-approve").first();
-  await expect(sign).toBeEnabled({ timeout: 40_000 });
-  await page.waitForTimeout(10_500);
-  await sign.click();
-  await page.waitForTimeout(500);
-
-  // One source: the insurance desk sees the signed summary on the same patient's claim.
-  await page.addInitScript(() => localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: "suresh" }, version: 0 })));
-  await page.goto("/insurance/coding/CLM-1010");
-  await expect(page.getByText("Summary signed by the doctor today")).toBeVisible();
-  // And the case worker's board no longer waits on the doctor.
-  await page.addInitScript(() => localStorage.setItem("vaidya:persona", JSON.stringify({ state: { personaId: "rahul" }, version: 0 })));
-  await page.goto("/caseworker");
-  await expect(page.getByTestId("discharge-board")).toBeVisible();
-  await expect(page.getByText("Discharge summary not signed")).toHaveCount(0);
+  await expect(page.getByText("Choose a persona first")).toBeVisible();
+  for (const id of ["ananya", "arjun", "vikram", "meenal", "mary", "farhan", "suresh"]) {
+    await page.goto(`/sim/${id}`);
+    await expect(page.getByTestId("missions").getByTestId("mission-card")).toHaveCount(5);
+    await expect(page.getByTestId("game-card")).toBeVisible();
+    await expect(page.getByTestId("level-card")).toBeVisible();
+  }
+  expect(errors).toEqual([]);
 });

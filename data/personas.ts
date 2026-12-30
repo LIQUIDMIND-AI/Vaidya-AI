@@ -134,6 +134,8 @@ export const personas: Persona[] = [
   spec("fatima", "Dr Fatima Sheikh", "gastroenterology", "Consultant Gastroenterologist", "Gastroenterology", 2, 380, 3),
   spec("rohan", "Dr Rohan Joshi", "ent", "ENT Surgeon", "ENT", 2, 290, 2),
   spec("lakshmi", "Dr Lakshmi Narayan", "neurology", "Consultant Neurologist", "Neurology", 3, 860, 6),
+  // Emergency Medicine has guided scenarios but no specialty view of the old Doctors workspace.
+  { id: "meenal", name: "Dr Meenal Kulkarni", cohort: "doctor", role: "Emergency Physician", department: "Emergency Medicine", team: "Emergency", level: 2, xp: 480, streak: 4, badges: ["first-draft"], blurb: "Triage summaries, handovers and referrals in the emergency room.", tier: "specialty", seedCounters: { approve: 18, cited: 4 } },
   // Dr Vikram Shetty also covers the Orthopaedics view of the Doctors workspace (OPD and follow-up).
   spec("vikram-opd", "Dr Vikram Shetty", "orthopaedics", "Orthopaedic Surgeon · OPD view", "Orthopaedics", 3, 1420, 9),
 

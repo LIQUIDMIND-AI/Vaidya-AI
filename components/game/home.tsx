@@ -37,7 +37,7 @@ export function MissionCard({ mission, progress, done }: { mission: Mission; pro
   return (
     <div data-testid="mission-card" data-mission={mission.id} data-done={done} className={cn("flex min-w-0 flex-col rounded-xl border bg-card p-3.5 transition-colors", done ? "border-success/35 bg-success-soft/30" : "border-border")}>
       <div className="flex items-center justify-between gap-2">
-        <span className={cn("inline-flex items-center gap-1 text-[10.5px] font-semibold tracking-wide uppercase", mission.period === "daily" ? "text-brand" : "text-info")}>
+        <span className={cn("inline-flex items-center gap-1 text-[10.5px] font-semibold tracking-wide whitespace-nowrap uppercase", mission.period === "daily" ? "text-brand" : "text-info")}>
           {mission.period === "daily" ? <Target aria-hidden className="size-3" /> : <CalendarCheck aria-hidden className="size-3" />}
           {mission.period === "daily" ? "Today" : "This week"}
           {mission.team && (
@@ -51,7 +51,7 @@ export function MissionCard({ mission, progress, done }: { mission: Mission; pro
             Done
           </StatusPill>
         ) : (
-          <span className="tabular rounded-full bg-xp-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-xp">+{mission.xp} XP</span>
+          <span className="tabular shrink-0 rounded-full bg-xp-soft px-1.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-xp">+{mission.xp} XP</span>
         )}
       </div>
       <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-[13px] leading-snug font-medium text-foreground">{mission.title}</p>

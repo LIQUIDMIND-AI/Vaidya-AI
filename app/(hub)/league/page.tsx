@@ -10,7 +10,7 @@ export default function LeaguePage() {
   return (
     <>
       <PageHeader title="Department league" description="A weekly table by department. It ranks teams on checked, safe use of AI. No individual is ever ranked, and nothing here counts patients or speed." />
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_20rem]">
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
         <LeagueTable />
         <Panel
           title={
@@ -24,7 +24,7 @@ export default function LeaguePage() {
               <span className="font-medium text-foreground">Team averages. </span>A large department cannot win on headcount: the score is XP per active staff member.
             </li>
             <li>
-              <span className="font-medium text-foreground">Team mission bonuses. </span>Outcomes such as a zero-query week or 100% medicines charted on time add a fixed bonus.
+              <span className="font-medium text-foreground">Team mission bonuses. </span>When a whole team finishes its weekly mission, such as every operation completed, it adds a fixed bonus.
             </li>
             <li>
               <span className="font-medium text-foreground">Individuals stay private. </span>Each person sees their own progress on My progress, and nowhere else.

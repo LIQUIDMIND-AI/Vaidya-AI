@@ -12,6 +12,7 @@ import { Icon } from "@/components/kit/icon";
 import { Button } from "@/components/ui/button";
 import { TRACKS, opOfScene, opsOf, type SimPersona } from "@/data/sim";
 import { emptyRun, opProgress, sceneKey, sceneUnlocked, useHydrated, useSim } from "@/lib/store/sim";
+import { completeChapter, playAs } from "@/lib/store/sim-game";
 import { cn } from "@/lib/utils";
 import { Crumbs, TrackBadge } from "./chrome";
 import { Portrait, useNarration } from "./portrait";
@@ -79,6 +80,9 @@ export function ScenePlayer({ persona, sceneIndex }: { persona: SimPersona; scen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, key]);
 
+  // XP, missions and badges from this chapter go to the persona being played.
+  useEffect(() => playAs(persona.id), [persona.id]);
+
   const patch = (p: Parameters<typeof patchRun>[1]) => patchRun(key, p);
   const steps = TRACKS[scene.track].steps;
   const lastChapter = chapter === op.count - 1;
@@ -95,6 +99,7 @@ export function ScenePlayer({ persona, sceneIndex }: { persona: SimPersona; scen
   const next = () => {
     if (!ready) return;
     if (step < 3) return go(step + 1);
+    if (!run.done) completeChapter(persona, scene, run, allRuns);
     patch({ done: true, step: 3 });
     if (lastChapter) {
       setFinished(true);
@@ -233,7 +238,7 @@ export function ScenePlayer({ persona, sceneIndex }: { persona: SimPersona; scen
             })}
           </ol>
           <Link href={home} className="mt-4 flex items-center justify-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-brand" data-testid="all-operations">
-            <ArrowLeft className="size-3.5" aria-hidden /> All operations and Ask Vaidya
+            <ArrowLeft className="size-3.5" aria-hidden /> All operations and missions
           </Link>
         </aside>
 

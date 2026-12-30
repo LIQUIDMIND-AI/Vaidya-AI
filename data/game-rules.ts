@@ -23,7 +23,9 @@ export type XPAction =
   | "dailyMission"
   | "weeklyMission"
   | "streak"
-  | "careAction";
+  | "careAction"
+  | "scenario"
+  | "practice";
 
 export const XP_RULES: Record<XPAction, { xp: number; label: string; condition: string }> = {
   approve: { xp: 10, label: "Approve an AI draft after review", condition: "Review time of 10 s or more; otherwise 0" },
@@ -38,7 +40,24 @@ export const XP_RULES: Record<XPAction, { xp: number; label: string; condition: 
   // Small, fixed XP for a verified non-draft action (a confirmed check, a reconciled implant).
   // Never tied to speed or volume: each record earns it once.
   careAction: { xp: 5, label: "Complete a verified check", condition: "Once per record" },
+  // Guided scenarios: the XP for a chapter is the sum of its parts (decision, source check, error found).
+  scenario: { xp: 30, label: "Finish a scenario chapter", condition: "Best decision +30, workable +15; once per chapter" },
+  practice: { xp: 10, label: "Correct practice round", condition: "Once per round" },
 };
+
+/** How XP is earned in the guided scenarios, shown on My progress and in the arena. */
+export const EARNING_RULES: { label: string; detail: string; xp: string }[] = [
+  { label: "Make the best decision in a chapter", detail: "A workable decision earns +15", xp: "+30" },
+  { label: "Find the planted error in an AI draft", detail: "First try +20, after a miss +10", xp: "+20" },
+  { label: "Open the source before you decide", detail: "On any Ask Vaidya chapter", xp: "+10" },
+  { label: "Write a reflection", detail: "A sentence on what you would check", xp: "+5" },
+  { label: "Solve a team challenge in the arena", detail: "First attempt +30, later attempts +10", xp: "+30" },
+  { label: "Correct practice round", detail: "Does the source support the claim?", xp: "+10" },
+  { label: "Report a wrong Ask Vaidya answer", detail: "Must pick a reason", xp: "+20" },
+  { label: "Complete a daily mission", detail: "Once per mission per day", xp: "+50" },
+  { label: "Complete a weekly mission", detail: "Once per mission per week", xp: "+150" },
+  { label: "Keep a daily streak", detail: "Capped at +50", xp: "+5 × day" },
+];
 
 export const STREAK_CAP = 50;
 
@@ -84,27 +103,21 @@ const m = (
   extra: Partial<Mission> = {},
 ): Mission => ({ id, cohort, period, title, target, progress, event, xp: period === "daily" ? 50 : 150, ...extra });
 
+/** The five teams with guided scenarios share one set of missions, worded for their own work. */
+const scenarioMissions = (cohort: Cohort, team: string): Mission[] => [
+  m(`${cohort}.d1`, cohort, "daily", "Finish 2 chapters of today's operations", 2, 0, "sim.chapter", { unit: "chapters" }),
+  m(`${cohort}.d2`, cohort, "daily", "Use 2 cited answers from Ask Vaidya", 2, 1, "ask.cited", { unit: "answers" }),
+  m(`${cohort}.d3`, cohort, "daily", "Catch a planted error in an AI draft", 1, 0, "arena.solved", { unit: "error" }),
+  m(`${cohort}.w1`, cohort, "weekly", "Make the best decision in 5 chapters", 5, 3, "sim.best", { unit: "chapters" }),
+  m(`${cohort}.w2`, cohort, "weekly", `${team}: finish every operation this week`, 3, 0, "sim.operation", { unit: "operations", team: true }),
+];
+
 export const MISSIONS: Mission[] = [
-  // Doctors
-  m("doctor.d1", "doctor", "daily", "Review 5 AI notes with care", 5, 4, "note.reviewed", { unit: "notes" }),
-  m("doctor.d2", "doctor", "daily", "Sign today's discharge summaries", 2, 0, "discharge.signed", { unit: "summaries" }),
-  m("doctor.d3", "doctor", "daily", "Use 2 cited answers from Ask Vaidya", 2, 1, "ask.cited", { unit: "answers" }),
-  m("doctor.w1", "doctor", "weekly", "Sign every discharge summary within 2 hours of the discharge decision", 8, 6, "discharge.signed", { unit: "summaries" }),
-  m("doctor.w2", "doctor", "weekly", "Sign all specialty reports by end of day", 6, 3, "report.signed", { unit: "reports" }),
-
-  // Surgeons
-  m("surgeon.d1", "surgeon", "daily", "Clear all pre-op gaps on today's OT list", 3, 0, "ot.gapRouted", { unit: "gaps" }),
-  m("surgeon.d2", "surgeon", "daily", "Complete the WHO checklist for every case", 2, 1, "ot.checklist", { unit: "cases" }),
-  m("surgeon.d3", "surgeon", "daily", "Sign op notes before leaving the OT", 2, 1, "opnote.signed", { unit: "notes" }),
-  m("surgeon.w1", "surgeon", "weekly", "Zero cases delayed for missing paperwork", 10, 8, "ot.checklist", { unit: "cases on time", team: true }),
-  m("surgeon.w2", "surgeon", "weekly", "Every implant scanned to a patient", 6, 4, "implant.logged", { unit: "implants", team: true }),
-
-  // Nurses
-  m("nurse.d1", "nurse", "daily", "Finish shift handover for all your patients", 4, 0, "handover.ack", { unit: "handovers" }),
-  m("nurse.d2", "nurse", "daily", "Confirm voice-charted entries", 3, 2, "chart.confirmed", { unit: "entries" }),
-  m("nurse.d3", "nurse", "daily", "Give and chart this hour's medicines with a scan", 4, 1, "med.given", { unit: "doses" }),
-  m("nurse.w1", "nurse", "weekly", "100% medicines charted on time", 40, 36, "med.given", { unit: "doses", team: true }),
-  m("nurse.w2", "nurse", "weekly", "Handover Hero: complete handover 7 days running", 7, 6, "handover.day", { unit: "days" }),
+  ...scenarioMissions("doctor", "Doctors"),
+  ...scenarioMissions("surgeon", "Surgery"),
+  ...scenarioMissions("nurse", "Ward 3B"),
+  ...scenarioMissions("insurance", "TPA desk"),
+  ...scenarioMissions("pharmacy", "Pharmacy"),
 
   // Front desk
   m("frontdesk.d1", "frontdesk", "daily", "Register 3 patients by document scan", 3, 2, "reg.scanned", { unit: "patients" }),
@@ -119,20 +132,6 @@ export const MISSIONS: Mission[] = [
   m("caseworker.d3", "caseworker", "daily", "Review today's follow-up replies", 3, 1, "followup.reviewed", { unit: "replies" }),
   m("caseworker.w1", "caseworker", "weekly", "All follow-up calls done for last week's discharges", 12, 9, "followup.reviewed", { unit: "follow-ups" }),
   m("caseworker.w2", "caseworker", "weekly", "Discharge paperwork ready before noon", 10, 7, "discharge.unblocked", { unit: "discharges", team: true }),
-
-  // Insurance desk
-  m("insurance.d1", "insurance", "daily", "Get 3 pre-auths to a readiness score of 100", 3, 2, "preauth.ready100", { unit: "pre-auths" }),
-  m("insurance.d2", "insurance", "daily", "Reply to every insurer query today", 2, 1, "query.replied", { unit: "replies" }),
-  m("insurance.d3", "insurance", "daily", "Review the codes on 2 discharge summaries", 2, 0, "coding.reviewed", { unit: "claims" }),
-  m("insurance.w1", "insurance", "weekly", "Zero-query week on new pre-auths", 5, 3, "preauth.ready100", { unit: "clean pre-auths", team: true }),
-  m("insurance.w2", "insurance", "weekly", "Appeal every fixable deduction", 3, 1, "appeal.drafted", { unit: "appeals" }),
-
-  // Pharmacy
-  m("pharmacy.d1", "pharmacy", "daily", "Resolve all prescription alerts", 4, 0, "rx.resolved", { unit: "alerts" }),
-  m("pharmacy.d2", "pharmacy", "daily", "Act on every near-expiry item", 3, 1, "stock.expiryAction", { unit: "items" }),
-  m("pharmacy.d3", "pharmacy", "daily", "Review today's import lines", 2, 0, "import.reviewed", { unit: "lines" }),
-  m("pharmacy.w1", "pharmacy", "weekly", "No expired item left on shelves", 5, 3, "stock.expiryAction", { unit: "items cleared", team: true }),
-  m("pharmacy.w2", "pharmacy", "weekly", "Trace every recalled batch to its patients", 1, 0, "recall.traced", { unit: "recalls" }),
 
   // Extended workspaces (FRD: Missions for the extended workspaces)
   m("icu.d1", "icu", "daily", "Every flag acknowledged or explained", 3, 0, "icu.flagHandled", { unit: "flags" }),
@@ -181,6 +180,9 @@ export const BADGES: Badge[] = [
   { id: "full-trace", name: "Full Trace", description: "Every implant used = billed = reported to the vendor.", rule: "Reconcile 5 implants", icon: "FingerprintPattern", counter: "implantReconciled", threshold: 5 },
   { id: "zero-delay", name: "Zero Delay", description: "OT cases that started on time, paperwork complete.", rule: "Complete 5 WHO checklists", icon: "TimerReset", counter: "checklists", threshold: 5 },
   { id: "steady-hand", name: "Steady Hand", description: "Right tube, right label, first time.", rule: "10 clean sample draws", icon: "TestTubes", counter: "cleanDraws", threshold: 10 },
+  { id: "sharp-judgement", name: "Sharp Judgement", description: "Chose the safest way to use an AI draft, again and again.", rule: "Make the best decision in 10 chapters", icon: "Scale", counter: "bestDecisions", threshold: 10 },
+  { id: "source-checker", name: "Source Checker", description: "Opened the source before trusting the answer.", rule: "Open the source on 5 AI answers", icon: "BookOpenCheck", counter: "sourcesOpened", threshold: 5 },
+  { id: "full-shift", name: "Full Shift", description: "Worked through every operation of a persona's day.", rule: "Finish all operations of one persona", icon: "CalendarCheck", counter: "shiftsDone", threshold: 1 },
   { id: "drill-ready", name: "Drill Ready", description: "Completed a surge drill in training mode.", rule: "Finish a drill in Flow Master or Stock Keeper", icon: "Siren", counter: "drills", threshold: 1 },
 ];
 
@@ -196,7 +198,13 @@ export const EVENT_COUNTERS: Record<string, string> = {
   "ot.checklist": "checklists",
   "dx.collected": "cleanDraws",
   "drill.completed": "drills",
+  "sim.best": "bestDecisions",
+  "source.opened": "sourcesOpened",
+  "sim.shift": "shiftsDone",
 };
+
+/** Badges that can be earned in the guided scenarios. The rest belong to the retired workspace screens. */
+export const ACTIVE_BADGES = ["first-draft", "sharp-judgement", "source-checker", "eagle-eye", "protocol-pro", "full-shift", "arena-ace", "streak-7", "knowledge-keeper", "mentor"];
 
 /** Missions whose completion also moves a badge counter. */
 export const MISSION_COUNTERS: Record<string, string> = {
@@ -215,6 +223,7 @@ export const LEAGUE: LeagueTeam[] = [
   { team: "Cardiology", avgXp: 365, missionBonus: 150, activeStaff: 11, trend: "up", lastWeekRank: 6 },
   { team: "Orthopaedics", avgXp: 352, missionBonus: 150, activeStaff: 8, trend: "down", lastWeekRank: 3 },
   { team: "General Medicine", avgXp: 318, missionBonus: 150, activeStaff: 14, trend: "flat", lastWeekRank: 4 },
+  { team: "Emergency", avgXp: 342, missionBonus: 0, activeStaff: 13, trend: "up", lastWeekRank: 9 },
   { team: "Critical Care", avgXp: 331, missionBonus: 0, activeStaff: 18, trend: "up", lastWeekRank: 8 },
   { team: "Surgery", avgXp: 304, missionBonus: 0, activeStaff: 12, trend: "down", lastWeekRank: 7 },
   { team: "Central Stores", avgXp: 296, missionBonus: 0, activeStaff: 7, trend: "up", lastWeekRank: 11 },
@@ -229,7 +238,7 @@ export const LEAGUE: LeagueTeam[] = [
 /** Things the game must never reward (shown on the profile and in the two operations games). */
 export const NEVER_REWARDED = [
   "Number of patients seen, or speed alone",
-  "Approving an AI draft in under 10 seconds",
+  "Approving an AI draft without checking it",
   "Clinical decisions themselves (diagnosis, dose choice)",
   "Using fewer gloves, masks or other protective items, or cheaper substitutes",
   "Discharging a patient earlier, or changing ER triage order",
