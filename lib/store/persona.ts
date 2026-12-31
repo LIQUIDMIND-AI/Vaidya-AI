@@ -4,6 +4,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { personaById, personas } from "@/data/personas";
+import type { Persona } from "@/lib/types";
 
 interface PersonaState {
   personaId: string | null;
@@ -20,3 +22,9 @@ export const usePersonaStore = create<PersonaState>()(
     { name: "vaidya:persona" },
   ),
 );
+
+/** The persona being played, as the game engine knows it (falls back to the first one). */
+export function usePersona(): Persona {
+  const id = usePersonaStore((s) => s.personaId);
+  return personaById(id) ?? personas[0];
+}

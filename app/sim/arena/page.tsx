@@ -156,7 +156,7 @@ export default function ArenaPage() {
   const { xp, level } = useXp();
   return (
     <>
-      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Training arena</h1>

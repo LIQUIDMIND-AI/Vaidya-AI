@@ -103,7 +103,7 @@ const m = (
   extra: Partial<Mission> = {},
 ): Mission => ({ id, cohort, period, title, target, progress, event, xp: period === "daily" ? 50 : 150, ...extra });
 
-/** The five teams with guided scenarios share one set of missions, worded for their own work. */
+/** Every team with guided scenarios share one set of missions, worded for their own work. */
 const scenarioMissions = (cohort: Cohort, team: string): Mission[] => [
   m(`${cohort}.d1`, cohort, "daily", "Finish 2 chapters of today's operations", 2, 0, "sim.chapter", { unit: "chapters" }),
   m(`${cohort}.d2`, cohort, "daily", "Use 2 cited answers from Ask Vaidya", 2, 1, "ask.cited", { unit: "answers" }),
@@ -118,46 +118,8 @@ export const MISSIONS: Mission[] = [
   ...scenarioMissions("nurse", "Ward 3B"),
   ...scenarioMissions("insurance", "TPA desk"),
   ...scenarioMissions("pharmacy", "Pharmacy"),
-
-  // Front desk
-  m("frontdesk.d1", "frontdesk", "daily", "Register 3 patients by document scan", 3, 2, "reg.scanned", { unit: "patients" }),
-  m("frontdesk.d2", "frontdesk", "daily", "Clear every 'Needs staff' message", 3, 1, "inbox.resolved", { unit: "threads" }),
-  m("frontdesk.d3", "frontdesk", "daily", "Hand every urgent message to a clinician", 1, 0, "inbox.urgent", { unit: "handoffs" }),
-  m("frontdesk.w1", "frontdesk", "weekly", "Answer 90% of messages within 10 minutes", 90, 84, "inbox.resolved", { unit: "%", team: true }),
-  m("frontdesk.w2", "frontdesk", "weekly", "Catch duplicate records before they are created", 3, 2, "reg.duplicate", { unit: "duplicates" }),
-
-  // Case workers
-  m("caseworker.d1", "caseworker", "daily", "Clear blockers for 3 discharge-ready patients", 3, 1, "discharge.unblocked", { unit: "patients" }),
-  m("caseworker.d2", "caseworker", "daily", "Send approved family updates", 2, 0, "family.sent", { unit: "updates" }),
-  m("caseworker.d3", "caseworker", "daily", "Review today's follow-up replies", 3, 1, "followup.reviewed", { unit: "replies" }),
-  m("caseworker.w1", "caseworker", "weekly", "All follow-up calls done for last week's discharges", 12, 9, "followup.reviewed", { unit: "follow-ups" }),
-  m("caseworker.w2", "caseworker", "weekly", "Discharge paperwork ready before noon", 10, 7, "discharge.unblocked", { unit: "discharges", team: true }),
-
-  // Extended workspaces (FRD: Missions for the extended workspaces)
-  m("icu.d1", "icu", "daily", "Every flag acknowledged or explained", 3, 0, "icu.flagHandled", { unit: "flags" }),
-  m("icu.d2", "icu", "daily", "Sign round summaries for your beds", 3, 1, "icu.summary", { unit: "summaries" }),
-  m("icu.w1", "icu", "weekly", "Alert acceptance rate above 60%", 60, 58, "icu.acceptance", { unit: "%", team: true }),
-
-  m("diagnostics.d1", "diagnostics", "daily", "Zero recollections today", 6, 4, "dx.collected", { unit: "clean draws" }),
-  m("diagnostics.d2", "diagnostics", "daily", "ER chest-pain ECG within 10 minutes", 2, 0, "dx.ecgDone", { unit: "ECGs" }),
-  m("diagnostics.w1", "diagnostics", "weekly", "Every urgent finding acknowledged within 30 minutes", 5, 3, "dx.critAck", { unit: "findings", team: true }),
-
-  m("dietician.d1", "dietician", "daily", "Every admission screened within 24 hours", 4, 2, "diet.screened", { unit: "admissions" }),
-  m("dietician.d2", "dietician", "daily", "Approve today's diet plans after checking the labs", 3, 1, "diet.planApproved", { unit: "plans" }),
-  m("dietician.w1", "dietician", "weekly", "Zero wrong-tray incidents", 20, 17, "diet.planApproved", { unit: "correct trays", team: true }),
-
-  m("support.d1", "support", "daily", "All transfers on time", 4, 2, "support.done", { unit: "tasks" }),
-  m("support.d2", "support", "daily", "Complete the cleaning checklist on every bed", 2, 0, "support.bedClean", { unit: "beds" }),
-  m("support.w1", "support", "weekly", "Bed turnaround within target all week", 25, 21, "support.bedClean", { unit: "beds", team: true }),
-
-  m("operations.d1", "operations", "daily", "Every OT case has its post-op bed held", 3, 2, "flow.held", { unit: "beds held" }),
-  m("operations.d2", "operations", "daily", "Place waiting ER patients in the right bed", 3, 0, "flow.rightBed", { unit: "patients" }),
-  m("operations.w1", "operations", "weekly", "Right bed first time above target", 30, 26, "flow.rightBed", { unit: "placements", team: true }),
-
-  m("stores.d1", "stores", "daily", "Clear all red tiles", 4, 1, "stock.redCleared", { unit: "tiles" }),
-  m("stores.d2", "stores", "daily", "Scan every implant used in today's OT cases", 2, 0, "implant.reconciled", { unit: "implants" }),
-  m("stores.w1", "stores", "weekly", "Full Trace: 100% implant reconciliation", 25, 22, "implant.reconciled", { unit: "implants", team: true }),
-  m("stores.w2", "stores", "weekly", "Clean 20 duplicate items in the item master", 20, 16, "item.merged", { unit: "items" }),
+  ...scenarioMissions("diagnostics", "Diagnostics"),
+  ...scenarioMissions("icu", "Critical Care"),
 ];
 
 // ---------------------------------------------------------------------------------------------

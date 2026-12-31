@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vaidya: the problems we found and what we propose</title>
+<style>
+  @page { size: A4; margin: 17mm 17mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1b2a2b; font-size: 10.3pt; line-height: 1.5; margin: 0; }
+  header { border-bottom: 2px solid #1f6f6b; padding-bottom: 9px; margin-bottom: 12px; }
+  .brand { color: #1f6f6b; font-weight: 700; letter-spacing: .08em; font-size: 8.5pt; text-transform: uppercase; }
+  h1 { font-size: 20pt; line-height: 1.2; margin: 4px 0 5px; letter-spacing: -.01em; }
+  .lede { font-size: 11pt; color: #3c4d4e; margin: 0; }
+  h2 { font-size: 12.5pt; color: #17524f; margin: 15px 0 5px; break-after: avoid; }
+  p { margin: 0 0 7px; }
+  ul { margin: 0 0 7px; padding-left: 16px; }
+  li { margin-bottom: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 9.6pt; }
+  th { text-align: left; background: #e6f2f1; color: #17524f; padding: 6px 8px; font-size: 8.6pt; letter-spacing: .04em; text-transform: uppercase; }
+  td { padding: 6px 8px; border-bottom: 1px solid #d9e3e3; vertical-align: top; }
+  td:first-child { width: 40%; }
+  tr { break-inside: avoid; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 6px 0 8px; }
+  .card { border: 1px solid #d9e3e3; border-radius: 6px; padding: 8px 10px; break-inside: avoid; }
+  .card b { display: block; color: #17524f; margin-bottom: 2px; }
+  .card span { font-size: 9.6pt; }
+  .note { background: #f3f7f7; border-left: 3px solid #1f6f6b; padding: 7px 10px; font-size: 9.4pt; color: #3c4d4e; margin-top: 10px; break-inside: avoid; }
+  footer { margin-top: 10px; font-size: 8.4pt; color: #6a7b7c; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Vaidya by LiquidMind AI</div>
+  <h1>The problems we found on the hospital floor, and what we propose</h1>
+  <p class="lede">Vaidya is an AI co-pilot for Indian hospitals. It lets staff practise their own working day in a simulation, and it answers their questions from sources they can open and check.</p>
+</header>
+
+<h2>1. The problems we found</h2>
+<p>We looked at how doctors, nurses, pharmacists, laboratory and imaging doctors, and the insurance desk spend a working day. The same six problems came up in every team.</p>
+<table>
+  <tr><th>Problem</th><th>What it looks like on the floor</th></tr>
+  <tr><td><b>Facts are scattered and hard to find.</b></td><td>The answer to "what does our policy say?" sits in a 40-page PDF, an insurer's website, a circular in someone's inbox or a colleague's memory. Search finds the file, not the paragraph.</td></tr>
+  <tr><td><b>Staff do not trust AI answers, and with reason.</b></td><td>A general chatbot answers every question fluently, including the ones it cannot know. In a hospital, a confident wrong answer about a dose, a side or a date is worse than no answer.</td></tr>
+  <tr><td><b>A patient's history arrives as loose paper.</b></td><td>Outside lab reports, old prescriptions, scan reports and discharge summaries come as photos and PDFs. Reading them and joining them into one picture takes minutes that an outpatient clinic does not have.</td></tr>
+  <tr><td><b>Nobody is trained to check an AI draft.</b></td><td>AI already writes notes, summaries and claim forms. The usual mistakes are small: a stopped medicine carried forward, "6 weeks" heard as "6 months", left for right, 8.6 read as 6.8. Staff learn to catch these only after one gets through.</td></tr>
+  <tr><td><b>Knowledge goes out of date quietly.</b></td><td>Insurers and regulators change rules on their websites. The hospital finds out when a claim is queried or rejected.</td></tr>
+  <tr><td><b>Corrections are lost.</b></td><td>When a doctor fixes a wrong draft, the fix helps that one patient. The system makes the same mistake for the next one.</td></tr>
+</table>
+
+<h2>2. What we propose</h2>
+<div class="grid">
+  <div class="card"><b>A simulation of the working day</b><span>Each person steps into their own role: physician, cardiologist, surgeon, emergency doctor, intensivist, pathologist, radiologist, nurse, pharmacist or insurance desk. They work through the real moments of that day, such as a consult note to sign, a discharge summary, a critical lab value or a pre-authorisation. The AI has drafted the work, and somewhere in it is a realistic mistake. The learner reads the draft against the record, decides what to do, sees what follows from that decision, and gets a short debrief.</span></div>
+  <div class="card"><b>One assistant, grounded in five kinds of source</b><span>Staff ask in plain language and talk a problem through. Every answer is built from, and lists, what it used: the patient's own documents, medical references and hospital policies, published guidance collected from live websites, corrections from the hospital's own doctors, and similar past cases from the same hospital with identities removed.</span></div>
+  <div class="card"><b>Patient files that can be questioned</b><span>Staff add a patient's reports, old consultations and scans to one file. Vaidya summarises them, draws a trend from values spread across documents, illustrates what a report describes, and points to the page and line behind each statement. One click opens that line.</span></div>
+  <div class="card"><b>An assistant that says "not found"</b><span>If the sources do not hold the answer, Vaidya says so and does not guess. This is the main control on invented answers. A "not found" is also useful: it shows the hospital a gap in its own documents.</span></div>
+  <div class="card"><b>Facts that stay current</b><span>A crawler watches chosen insurer and regulator pages, keeps a dated copy, and flags a change. Each document in the knowledge hub has an owner and a review date.</span></div>
+  <div class="card"><b>Feedback that changes later answers</b><span>Any answer can be marked right or reported as wrong with a reason. A confirmed correction becomes a source for later answers, so one doctor's fix reaches every colleague.</span></div>
+</div>
+<p><b>How the pieces answer the problems.</b> Better search and conversational answers deal with scattered facts. Citations and the refusal to guess deal with trust. Patient files deal with loose paper. The simulation deals with training. The crawler and document owners deal with stale knowledge, and the feedback loop deals with lost corrections.</p>
+<p><b>A light game layer.</b> Points, missions and team leagues reward one behaviour: checking the AI's work. Finding a mistake earns more than approving a draft. Speed, patient volume and clinical decisions are never scored, and individuals are never ranked.</p>
+
+<h2>3. Why this matters for healthcare</h2>
+<ul>
+  <li><b>Safer use of AI.</b> Hospitals are adopting AI drafting faster than they are training people to supervise it. Practising on realistic mistakes builds the checking habit before a patient is involved.</li>
+  <li><b>Time returned to care.</b> Less time is spent hunting through PDFs, retyping outside reports and answering insurer queries that a complete first submission would have avoided.</li>
+  <li><b>Answers that can be audited.</b> Each answer carries its sources and each draft carries a named human sign-off. That is the record an accreditation review or an insurer asks for.</li>
+  <li><b>One standard across shifts and teams.</b> A new resident on a night shift and a senior consultant get the same answer from the same page of the same policy.</li>
+  <li><b>A hospital that learns.</b> Corrections, reported answers and "not found" questions show the hospital where its documents and its AI need work.</li>
+  <li><b>Faster onboarding.</b> New staff practise the hospital's own procedures on their first day, without risk to anyone.</li>
+</ul>
+
+<div class="note"><b>Where this stands.</b> What we show today is a high-fidelity prototype. The patients, staff, documents and answers are synthetic and scripted, and no live model or hospital system is connected. It shows how the product behaves. A pilot would measure the real effect, starting with the rate of unsupported answers, time saved per task and the number of AI errors caught before sign-off. The assistant supports the clinician and does not diagnose: the treating doctor makes every clinical decision.</div>
+<footer>Vaidya by LiquidMind AI · Prototype brief · December 2026</footer>
+</body>
+</html>

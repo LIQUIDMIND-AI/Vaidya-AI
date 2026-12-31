@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { Ban, Clock, Flame, HeartHandshake, Lock, Sparkles } from "lucide-react";
 import { BadgeMedal, LevelBadge, XPBar } from "@/components/game/bits";
-import { MissionRow } from "@/components/game/home";
+import { MissionRow } from "@/components/game/missions";
 import { Avatar, EmptyState, Illustrative, PageHeader, Panel, StatusPill } from "@/components/kit";
 import { useSimPersona } from "@/components/sim/chrome";
 import { Button } from "@/components/ui/button";

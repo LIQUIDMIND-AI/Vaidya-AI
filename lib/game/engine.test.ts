@@ -88,7 +88,7 @@ test("missions clamp at the target and complete only once", () => {
 });
 
 test("each core cohort has 3 daily and 2 weekly missions", () => {
-  for (const cohort of ["doctor", "surgeon", "nurse", "frontdesk", "caseworker", "insurance", "pharmacy"]) {
+  for (const cohort of ["doctor", "surgeon", "nurse", "insurance", "pharmacy", "diagnostics", "icu"]) {
     const mine = MISSIONS.filter((x) => x.cohort === cohort);
     assert.equal(mine.filter((x) => x.period === "daily").length, 3, `${cohort} daily`);
     assert.equal(mine.filter((x) => x.period === "weekly").length, 2, `${cohort} weekly`);

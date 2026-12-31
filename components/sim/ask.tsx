@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUp, Check, Database, FileText, Flag, SearchX, Sparkles } from "lucide-react";
-import { FlagDialog } from "@/components/ai/ai-draft-card";
+import { FlagDialog } from "@/components/ai/flag-dialog";
 import { SourceChips } from "@/components/ai/citations";
 import { Illustrative } from "@/components/kit";
 import type { DbAnswer, SimPersona } from "@/data/sim";
@@ -126,106 +126,123 @@ export function SimAsk({ persona, className, tall }: { persona: SimPersona; clas
   };
 
   const asked = new Set(turns.map((t) => t.q));
-  const suggestions = [
-    ...persona.askDocs.map((q) => ({ q, kind: "doc" as const })),
-    ...persona.askDb.map((d) => ({ q: d.q, kind: "db" as const })),
-  ].filter((s) => !asked.has(s.q));
+  // Alternate document and database questions, so both kinds are always on offer.
+  const docQs = persona.askDocs.map((q) => ({ q, kind: "doc" as const })).filter((s) => !asked.has(s.q));
+  const dbQs = persona.askDb.map((d) => ({ q: d.q, kind: "db" as const })).filter((s) => !asked.has(s.q));
+  const suggestions = Array.from({ length: Math.max(docQs.length, dbQs.length) }, (_, i) => [docQs[i], dbQs[i]]).flat().filter(Boolean);
+
+  const kindPill = (kind: Turn["kind"]) => (
+    <p className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", kind === "doc" ? "bg-brand-soft text-brand-strong" : kind === "db" ? "bg-info-soft text-info" : "bg-muted text-muted-foreground")}>
+      {kind === "doc" && <FileText className="size-3" aria-hidden />}
+      {kind === "db" && <Database className="size-3" aria-hidden />}
+      {kind === "none" && <SearchX className="size-3" aria-hidden />}
+      {kind === "doc" ? "From hospital documents" : kind === "db" ? "From the hospital database" : "Not found in any source"}
+    </p>
+  );
+  const suggestButton = (s: (typeof suggestions)[number], shape: "card" | "row" | "pill") => (
+    <button
+      key={s.q}
+      type="button"
+      disabled={busy}
+      onClick={() => ask(s.q)}
+      data-testid={`suggest-${s.kind}`}
+      className={cn(
+        "border border-border bg-background text-left font-medium transition-colors hover:border-brand/50 hover:bg-brand-soft/40 disabled:opacity-50",
+        shape === "card" && "flex items-start gap-2.5 rounded-xl p-3 text-[13px] leading-snug",
+        shape === "row" && "flex items-center gap-2 rounded-lg px-3 py-2 text-[13px]",
+        shape === "pill" && "inline-flex max-w-[22rem] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs",
+      )}
+    >
+      {s.kind === "doc" ? <FileText className={cn("shrink-0 text-brand", shape === "card" ? "mt-0.5 size-4" : "size-3.5")} aria-hidden /> : <Database className={cn("shrink-0 text-info", shape === "card" ? "mt-0.5 size-4" : "size-3.5")} aria-hidden />}
+      <span className={cn("min-w-0 flex-1", shape === "pill" && "truncate")}>{s.q}</span>
+    </button>
+  );
 
   return (
-    <section className={cn("flex flex-col overflow-hidden rounded-2xl border border-border bg-card", className)} data-testid="sim-ask">
-      <header className="border-b border-border bg-gradient-to-r from-brand-soft/70 to-card px-5 py-4">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-          <span className="grid size-7 place-items-center rounded-lg bg-brand text-primary-foreground">
-            <Sparkles className="size-4" aria-hidden />
-          </span>
-          Ask Vaidya
-        </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">Answers come only from the hospital&apos;s own sources, and each one shows where it came from.</p>
-        <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+    <section className={cn("flex flex-col overflow-hidden rounded-2xl border border-border bg-card", tall && "h-[calc(100dvh-13.5rem)] min-h-[34rem]", className)} data-testid="sim-ask">
+      <header className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border", tall ? "px-5 py-3" : "px-4 py-3.5")}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-primary-foreground">
+          <Sparkles className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] leading-tight font-semibold">Ask Vaidya</h2>
+          <p className="truncate text-xs text-muted-foreground">{tall ? `Questions suggested for ${persona.name}` : "Every answer shows its source"}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-brand-strong">
             <FileText className="size-3" aria-hidden /> 12 documents
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-info">
-            <Database className="size-3" aria-hidden /> Hospital database
+            <Database className="size-3" aria-hidden /> {tall ? "Hospital database" : "Database"}
           </span>
         </div>
       </header>
 
-      <div ref={scroller} className={cn("scrollbar-thin flex-1 space-y-4 overflow-y-auto bg-surface p-4", tall ? "h-[26rem] lg:h-[calc(100dvh-33rem)] lg:min-h-[22rem]" : "max-h-[26rem] min-h-40")}>
-        {turns.length === 0 && (
-          <p className="px-4 py-8 text-center text-[13px] leading-relaxed text-muted-foreground">
-            Ask about a policy, a patient list or a record.
-            <br />
-            Try one of the questions below.
-          </p>
+      <div ref={scroller} className={cn("scrollbar-thin flex-1 overflow-y-auto", tall ? "space-y-6 px-5 py-5" : "max-h-[26rem] space-y-4 p-4", !tall && turns.length === 0 && "hidden")}>
+        {tall && turns.length === 0 && (
+          <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center text-center">
+            <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
+              <Sparkles className="size-6" aria-hidden />
+            </span>
+            <h3 className="mt-4 text-xl font-semibold tracking-tight">What do you need to check?</h3>
+            <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">Ask about a policy, a patient list or a record. If the hospital&apos;s sources do not hold the answer, Vaidya says so and does not guess.</p>
+            <div className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">{suggestions.slice(0, 4).map((s) => suggestButton(s, "card"))}</div>
+          </div>
         )}
         {turns.map((t) => (
-          <motion.div key={t.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
-            <p className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-[13px] text-primary-foreground">{t.q}</p>
-            <div className="rounded-2xl rounded-bl-md border border-border bg-card p-3.5" data-testid="ask-answer" data-kind={t.kind} data-state={t.state}>
-              {t.state === "thinking" ? (
-                <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                  <span className="size-1.5 animate-pulse rounded-full bg-brand" />
-                  {t.kind === "db" ? "Reading the hospital database..." : "Searching the hospital's documents..."}
-                </p>
-              ) : (
-                <>
-                  <p className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", t.kind === "doc" ? "bg-brand-soft text-brand-strong" : t.kind === "db" ? "bg-info-soft text-info" : "bg-muted text-muted-foreground")}>
-                    {t.kind === "doc" && <FileText className="size-3" aria-hidden />}
-                    {t.kind === "db" && <Database className="size-3" aria-hidden />}
-                    {t.kind === "none" && <SearchX className="size-3" aria-hidden />}
-                    {t.kind === "doc" ? "From hospital documents" : t.kind === "db" ? "From the hospital database" : "Not found in any source"}
-                  </p>
-                  <p className={cn("mt-2 text-[13px] leading-relaxed whitespace-pre-line", t.state === "streaming" && "stream-caret")}>{t.text}</p>
-                  {t.state === "done" && t.citations && <SourceChips citations={t.citations} className="mt-3" />}
-                  {t.state === "done" && t.table && <DbTable table={t.table} />}
-                  {t.state === "done" && t.kind !== "none" && (
-                    <div className="mt-3 flex justify-end border-t border-border/60 pt-2">
-                      {t.reported ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
-                          <Check className="size-3" aria-hidden /> Reported for review
-                        </span>
-                      ) : (
-                        <button type="button" onClick={() => setReport(t)} data-testid="ask-report" className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-danger">
-                          <Flag className="size-3" aria-hidden /> Report a wrong answer
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </>
+          <motion.div key={t.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={tall ? "space-y-3" : "space-y-2"}>
+            <p className={cn("ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand text-primary-foreground", tall ? "px-4 py-2.5 text-sm" : "px-3.5 py-2 text-[13px]")}>{t.q}</p>
+            <div className="flex items-start gap-3">
+              {tall && (
+                <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                  <Sparkles className="size-4" aria-hidden />
+                </span>
               )}
+              <div className={cn("min-w-0 flex-1", !tall && "rounded-2xl rounded-bl-md border border-border bg-background p-3.5")} data-testid="ask-answer" data-kind={t.kind} data-state={t.state}>
+                {t.state === "thinking" ? (
+                  <p className={cn("flex items-center gap-2 text-[13px] text-muted-foreground", tall && "h-8")}>
+                    <span className="size-1.5 animate-pulse rounded-full bg-brand" />
+                    {t.kind === "db" ? "Reading the hospital database..." : "Searching the hospital's documents..."}
+                  </p>
+                ) : (
+                  <>
+                    {kindPill(t.kind)}
+                    <p className={cn("mt-2 leading-relaxed whitespace-pre-line", tall ? "text-sm" : "text-[13px]", t.state === "streaming" && "stream-caret")}>{t.text}</p>
+                    {t.state === "done" && t.citations && <SourceChips citations={t.citations} className="mt-3" />}
+                    {t.state === "done" && t.table && <DbTable table={t.table} />}
+                    {t.state === "done" && t.kind !== "none" && (
+                      <div className="mt-3 flex justify-end">
+                        {t.reported ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                            <Check className="size-3" aria-hidden /> Reported for review
+                          </span>
+                        ) : (
+                          <button type="button" onClick={() => setReport(t)} data-testid="ask-report" className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:border-danger/50 hover:text-danger">
+                            <Flag className="size-3" aria-hidden /> Report a wrong answer
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </motion.div>
         ))}
       </div>
 
-      <div className="space-y-3 border-t border-border p-4">
-        {suggestions.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            {suggestions.slice(0, 4).map((s) => (
-              <button key={s.q} type="button" disabled={busy} onClick={() => ask(s.q)} data-testid={`suggest-${s.kind}`} className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-left text-[13px] font-medium transition-colors hover:border-brand/50 hover:bg-brand-soft/40 disabled:opacity-50">
-                {s.kind === "doc" ? <FileText className="size-3.5 shrink-0 text-brand" aria-hidden /> : <Database className="size-3.5 shrink-0 text-info" aria-hidden />}
-                <span className="min-w-0 flex-1">{s.q}</span>
-              </button>
-            ))}
-          </div>
-        )}
+      <div className={cn("space-y-2.5 bg-card", tall ? "border-t border-border px-5 py-3.5" : "p-4", !tall && turns.length > 0 && "border-t border-border")}>
+        {!tall && suggestions.length > 0 && <div className="flex flex-col gap-1.5">{suggestions.slice(0, turns.length ? 2 : 4).map((s) => suggestButton(s, "row"))}</div>}
+        {tall && turns.length > 0 && suggestions.length > 0 && <div className="scrollbar-thin flex gap-2 overflow-x-auto pb-0.5">{suggestions.slice(0, 4).map((s) => suggestButton(s, "pill"))}</div>}
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 rounded-xl border border-input bg-background p-1.5 pl-3.5 transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30"
           onSubmit={(e) => {
             e.preventDefault();
             ask(input);
           }}
         >
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask your own question..."
-            aria-label="Ask Vaidya a question"
-            data-testid="ask-input"
-            className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
-          />
-          <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-40">
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={tall ? "Ask about a policy, a patient list or a record…" : "Ask your own question…"} aria-label="Ask Vaidya a question" data-testid="ask-input" className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+          <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-40">
             <ArrowUp className="size-4" aria-hidden />
           </button>
         </form>

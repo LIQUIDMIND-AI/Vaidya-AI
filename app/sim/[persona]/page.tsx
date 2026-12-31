@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 import { useEffect } from "react";
 import { ArrowRight, Check, Clock3, Eye, Lock, MapPin, Play, Square, Swords, Trophy, Zap } from "lucide-react";
 import { BadgeMedal } from "@/components/game/bits";
-import { MissionCard } from "@/components/game/home";
+import { MissionCard } from "@/components/game/missions";
 import { useLeague } from "@/components/game/league";
 import { SimAsk } from "@/components/sim/ask";
 import { Bar, LevelCard, TrackBadge } from "@/components/sim/chrome";
@@ -225,7 +225,7 @@ function Portal({ persona }: { persona: SimPersona }) {
         <Missions persona={persona} />
       </div>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight">{first}&apos;s operations today</h2>
           <p className="mt-1 text-sm text-muted-foreground">Take them in any order. Inside an operation, each chapter opens when the one before it is done.</p>

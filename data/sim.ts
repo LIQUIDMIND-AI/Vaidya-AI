@@ -1,9 +1,12 @@
 // SIM-01: scripted content for the Vaidya simulation (/sim). Everything here is synthetic.
-// Seven personas (four doctors, a nurse, a pharmacist and the insurance desk), five scenes each. Every scene belongs to one of three tracks:
+// Ten personas (five doctors, a pathologist, a radiologist, a nurse, a pharmacist and the insurance
+// desk), five scenes each. Three of them are in data/sim-more.ts. Every scene belongs to one of three tracks:
 //   ops   = an operational task where an AI draft needs a doctor's check
 //   ai    = asking Vaidya a question, or reading a PDF through it, and checking the source
 //   arena = a training round: find the planted error in an AI draft
 // Decisions are about how to use and check the AI's work, never about a clinical choice.
+
+import { morePersonas } from "./sim-more";
 
 export type Track = "ops" | "ai" | "arena";
 export type Grade = "best" | "ok" | "poor";
@@ -46,7 +49,7 @@ export interface SimScene {
   debrief: { takeaway: string; points: string[]; source: string };
 }
 
-export type PersonaGroup = "Doctors" | "Hospital teams";
+export type PersonaGroup = "Doctors" | "Diagnostics" | "Hospital teams";
 
 export interface SimPersona {
   id: string;
@@ -121,7 +124,7 @@ export const SIM_LEVELS = [
   { level: 5, title: "Mentor", at: 700 },
 ] as const;
 
-export const simPersonas: SimPersona[] = [
+const basePersonas: SimPersona[] = [
   // ------------------------------------------------------------------ General Medicine
   {
     id: "ananya",
@@ -1659,6 +1662,12 @@ export const simPersonas: SimPersona[] = [
     ],
   },
 ];
+
+const more = (id: string) => morePersonas.find((p) => p.id === id)!;
+const doctors = basePersonas.filter((p) => p.group === "Doctors");
+/** Doctors first, then the diagnostic doctors, then the hospital teams. */
+export const simPersonas: SimPersona[] = [...doctors, more("sameer"), more("kavita"), more("rohit"), ...basePersonas.filter((p) => p.group !== "Doctors")];
+export const PERSONA_GROUPS: PersonaGroup[] = ["Doctors", "Diagnostics", "Hospital teams"];
 
 /** A persona's operations with their scenes and the index of their first scene. */
 export function opsOf(p: SimPersona) {

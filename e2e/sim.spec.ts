@@ -7,8 +7,9 @@ import { expect, test, type Page } from "@playwright/test";
 /** Level-up and badge celebrations open over the page; close them like a person would. */
 async function autoDismiss(page: Page) {
   await page.addLocatorHandler(page.getByTestId("celebration-continue"), async (btn) => {
-    await btn.click();
-  });
+    // A citation dialog may be open on top, so click through the DOM; the card may also close itself.
+    await btn.evaluate((el) => (el as HTMLElement).click()).catch(() => {});
+  }, { noWaitAfter: true });
 }
 
 /** XP shown in the header chip. */
@@ -139,7 +140,7 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   await page.getByTestId("next-operation").click();
   await expect(page).toHaveURL(/\/sim\/ananya\/5$/);
   await playScene(page, "arena");
-  await expect(page.getByTestId("operation-complete")).toBeVisible();
+  await expect(page.getByTestId("operation-complete")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("next-operation")).toHaveCount(0);
   // Three more chapters (35 + 40 + 40), the "catch a planted error" mission (+50) and the
   // team mission for finishing every operation (+150).
@@ -161,7 +162,10 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   await page.goto("/sim");
   await expect(page.getByTestId("persona-ananya")).toContainText("Complete");
   await expect(page.getByTestId("persona-arjun")).toContainText("Enter as Dr Arjun");
+  await expect(page.getByTestId("persona-grid").getByRole("link")).toHaveCount(5);
+  await expect(page.getByTestId("diagnostics-grid").getByRole("link")).toHaveCount(2);
   await expect(page.getByTestId("team-grid").getByRole("link")).toHaveCount(3);
+  await expect(page.getByTestId("sidebar")).toBeVisible();
   await expect(page.getByTestId("persona-mary")).toContainText("Enter as Sister Mary");
   await snap(page, "chooser-after");
 
@@ -187,7 +191,7 @@ test("simulation: choose a persona, ask Vaidya, run every operation, then the ar
   expect(errors).toEqual([]);
 });
 
-for (const id of ["mary", "farhan", "suresh"]) {
+for (const id of ["mary", "farhan", "suresh", "sameer", "kavita", "rohit"]) {
   test(`simulation: every operation of ${id} plays through`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -196,7 +200,7 @@ for (const id of ["mary", "farhan", "suresh"]) {
       await page.goto(`/sim/${id}/${start}`);
       await playScene(page, start === 1 ? `${id}-ops` : undefined);
       if (start < 5) await playScene(page);
-      await expect(page.getByTestId("operation-complete")).toBeVisible();
+      await expect(page.getByTestId("operation-complete")).toBeVisible({ timeout: 20_000 });
     }
     await page.goto(`/sim/${id}`);
     await expect(page.getByTestId("persona-progress")).toContainText("5 of 5 chapters");

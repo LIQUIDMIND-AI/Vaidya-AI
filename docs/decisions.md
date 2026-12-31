@@ -27,3 +27,7 @@ Short notes on choices that are not obvious from the spec, and why.
 | 21 | **The five playable teams share one set of missions** (chapters, cited answers, planted error, best decisions, every operation). | They are all earned the same way now, and a learner who switches persona does not have to relearn the rules. |
 | 22 | **Dr Ananya starts 40 XP short of Level 3, with one cited answer already counted.** | The first minutes of the demo then land a mission and a level-up on cue (replaces decision 10). |
 | 23 | **Ten badges are shown, not nineteen.** The others belong to the retired workspace screens and cannot be earned. | A badge cabinet full of badges nobody can earn reads as broken. |
+| 24 | **The old workspace screens are deleted** (replaces the "kept but unlinked" part of decision 19), along with the personas, missions and data only they used. | Asked for: only the persona app should remain. |
+| 25 | **Navigation is a left sidebar**, with the level and XP card at its foot; on a phone it opens as a drawer. | Asked for. It also leaves room for more sections than a top row did. |
+| 26 | **Patient files is scripted, and says so.** Four fixed patients; pictures are drawn from the report's words and labelled as illustrations; a user's own upload is stored but not read. | A mockup must not look as if it has read a real scan or slide. |
+| 27 | **Three more personas: intensivist, pathologist, radiologist.** They use the existing `icu` and `diagnostics` teams and the same five missions. | Asked for more personas such as a pathologist. |

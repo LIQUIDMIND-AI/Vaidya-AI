@@ -5,7 +5,7 @@
 
 import { ArrowDown, ArrowUp, Minus, Trophy, Users } from "lucide-react";
 import { Illustrative, Panel, StatusPill } from "@/components/kit";
-import { usePersona } from "@/components/shell/app-shell";
+import { usePersona } from "@/lib/store/persona";
 import { LEAGUE } from "@/data/game-rules";
 import { personas } from "@/data/personas";
 import { leagueScore } from "@/lib/game/engine";

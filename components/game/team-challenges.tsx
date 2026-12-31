@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, CircleX, Lightbulb, RotateCcw, Sparkles, Swords, Timer } from "lucide-react";
 import { SourceChips } from "@/components/ai/citations";
 import { StatusPill } from "@/components/kit";
-import { usePersona } from "@/components/shell/app-shell";
+import { usePersona } from "@/lib/store/persona";
 import { Button } from "@/components/ui/button";
 import { challenges } from "@/data/challenges";
 import { cohortLabels } from "@/data/personas";
@@ -18,7 +18,7 @@ import type { Challenge, Cohort } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 // Only the teams that have a persona to play.
-const PLAYABLE: Cohort[] = ["doctor", "surgeon", "nurse", "pharmacy", "insurance"];
+const PLAYABLE: Cohort[] = ["doctor", "surgeon", "nurse", "pharmacy", "insurance", "diagnostics", "icu"];
 const COHORTS = PLAYABLE.filter((c) => challenges.some((ch) => ch.cohort === c));
 
 function Play({ ch, onBack, onNext, hasNext }: { ch: Challenge; onBack: () => void; onNext: () => void; hasNext: boolean }) {

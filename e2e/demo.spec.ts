@@ -13,8 +13,9 @@ async function as(page: Page, personaId: string, path: string) {
     }
   }, personaId);
   await page.addLocatorHandler(page.getByTestId("celebration-continue"), async (btn) => {
-    await btn.click();
-  });
+    // A citation dialog may be open on top, so click through the DOM; the card may also close itself.
+    await btn.evaluate((el) => (el as HTMLElement).click()).catch(() => {});
+  }, { noWaitAfter: true });
   await page.goto(path);
 }
 
@@ -87,11 +88,56 @@ test("every persona portal opens with missions, and no persona means no XP chip"
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/profile");
   await expect(page.getByText("Choose a persona first")).toBeVisible();
-  for (const id of ["ananya", "arjun", "vikram", "meenal", "mary", "farhan", "suresh"]) {
+  for (const id of ["ananya", "arjun", "vikram", "meenal", "sameer", "kavita", "rohit", "mary", "farhan", "suresh"]) {
     await page.goto(`/sim/${id}`);
     await expect(page.getByTestId("missions").getByTestId("mission-card")).toHaveCount(5);
     await expect(page.getByTestId("game-card")).toBeVisible();
     await expect(page.getByTestId("level-card")).toBeVisible();
   }
+  expect(errors).toEqual([]);
+});
+
+test("patient files: add a document, get a cited answer with a picture, open the source, give feedback", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await as(page, "kavita", "/files");
+  // The pathologist starts on the anaemia file.
+  await expect(page.getByTestId("patient-anil")).toHaveAttribute("aria-selected", "true");
+  const room = page.locator("div:not([hidden]) > div > [data-testid=file-chat]");
+  const shelf = page.locator("div:not([hidden]) > div > aside [data-testid=doc-shelf]");
+  await expect(shelf.getByTestId("doc-item")).toHaveCount(4);
+
+  // An answer with an illustration and sources of more than one kind.
+  await room.getByTestId("file-suggest").filter({ hasText: "smear" }).click();
+  const first = room.getByTestId("file-answer").first();
+  await expect(first).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(first.getByTestId("answer-figure")).toHaveAttribute("data-figure", "smear");
+  await expect(first.getByTestId("answer-sources")).toContainText("Patient documents");
+  await expect(first.getByTestId("answer-sources")).toContainText("Clinician feedback");
+  await first.getByTestId("open-source").first().click();
+  await expect(page.getByTestId("doc-viewer").locator("[data-cited=true]")).toContainText("Microcytic");
+  await page.keyboard.press("Escape");
+  await first.getByTestId("feedback-right").click();
+  await expect(first.getByTestId("feedback-saved")).toBeVisible();
+
+  // A new document unlocks a new question.
+  await expect(room.getByTestId("file-suggest").filter({ hasText: "stool" })).toHaveCount(0);
+  await shelf.getByTestId("add-sample").click();
+  await expect(shelf.getByTestId("doc-item")).toHaveCount(5);
+  await room.getByTestId("file-suggest").filter({ hasText: "stool" }).click({ timeout: 10_000 });
+  await expect(room.getByTestId("file-answer").nth(1)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+
+  // A question the file cannot answer is refused, with no sources.
+  await room.getByTestId("file-input").fill("What is the weather tomorrow?");
+  await room.getByTestId("file-input").press("Enter");
+  const third = room.getByTestId("file-answer").nth(2);
+  await expect(third).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(third).toHaveAttribute("data-found", "false");
+  await expect(third.getByTestId("answer-sources")).toHaveCount(0);
+
+  // Another patient: a chart answer.
+  await page.getByTestId("patient-imran").click();
+  await room.getByTestId("file-suggest").filter({ hasText: "HbA1c" }).click();
+  await expect(room.getByTestId("file-answer").first().getByTestId("answer-figure")).toHaveAttribute("data-figure", "trend", { timeout: 15_000 });
   expect(errors).toEqual([]);
 });

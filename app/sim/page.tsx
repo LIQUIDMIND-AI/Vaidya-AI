@@ -12,7 +12,7 @@ import { Icon } from "@/components/kit/icon";
 import { Bar, TrackIcon } from "@/components/sim/chrome";
 import { Portrait } from "@/components/sim/portrait";
 import { HOSPITAL } from "@/data/personas";
-import { TRACKS, shortName, simPersonas, type PersonaGroup, type SimPersona, type Track } from "@/data/sim";
+import { PERSONA_GROUPS, TRACKS, shortName, simPersonas, type PersonaGroup, type SimPersona, type Track } from "@/data/sim";
 import { num } from "@/lib/format";
 import { levelInfo } from "@/lib/game/engine";
 import { useGame } from "@/lib/store/game";
@@ -77,6 +77,7 @@ const SHARED = [
     title: "One place every answer comes from",
     body: "The hospital's SOPs, policies and database sit behind one assistant. Every answer shows the page or the rows it used.",
     links: [
+      { href: "/files", icon: "FolderHeart", label: "Patient files", hint: "Add a patient's reports and ask about them, with sources" },
       { href: "/ask", icon: "Sparkles", label: "Ask Vaidya", hint: "Cited answers from documents and the database" },
       { href: "/knowledge", icon: "LibraryBig", label: "Knowledge hub", hint: "Every document, with its owner and review date" },
       { href: "/sources", icon: "Cable", label: "Connected sources", hint: "HIS, lab, pharmacy and the insurer-page crawler" },
@@ -95,6 +96,8 @@ const SHARED = [
   },
 ];
 
+const GROUP_TITLES: Record<PersonaGroup, string> = { Doctors: "Doctors", Diagnostics: "Pathology and radiology", "Hospital teams": "Nursing, pharmacy and insurance" };
+
 export default function SimHome() {
   return (
     <>
@@ -112,13 +115,13 @@ export default function SimHome() {
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-6xl px-5 pb-10">
-        {(["Doctors", "Hospital teams"] as PersonaGroup[]).map((g, gi) => {
+      <div className="mx-auto w-full max-w-6xl px-5 pb-10 lg:px-8">
+        {PERSONA_GROUPS.map((g, gi) => {
           const list = simPersonas.filter((p) => p.group === g);
           return (
             <div key={g} className={gi === 0 ? "relative -mt-16" : "mt-8"}>
-              {gi > 0 && <h2 className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">Nursing, pharmacy and insurance</h2>}
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid={gi === 0 ? "persona-grid" : "team-grid"}>
+              {gi > 0 && <h2 className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">{GROUP_TITLES[g]}</h2>}
+              <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-testid={gi === 0 ? "persona-grid" : `${g === "Diagnostics" ? "diagnostics" : "team"}-grid`}>
                 {list.map((p, i) => (
                   <PersonaCard key={p.id} p={p} i={i + gi * 4} />
                 ))}

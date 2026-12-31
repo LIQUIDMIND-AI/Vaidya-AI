@@ -33,6 +33,9 @@ const LOOKS: Record<string, Look> = {
   suresh: { skin: "#a8734f", shade: "#8c5d3e", hair: "#2b2420", style: "short", outfit: "shirt", accent: "#4a6a8a", bg: ["#e7eef4", "#c8d6e2"], glasses: true, moustache: true, noSteth: true },
   meenal: { skin: "#d39b72", shade: "#b77f59", hair: "#3a2219", style: "long", outfit: "scrubs", accent: "#b0455a", bg: ["#fae6e6", "#efc4c8"] },
 };
+LOOKS.sameer = { skin: "#b47c55", shade: "#986544", hair: "#191717", style: "short", outfit: "scrubs", accent: "#2c6f9a", bg: ["#e0eff8", "#b9d8ea"], stubble: true };
+LOOKS.kavita = { skin: "#cf9469", shade: "#b27a54", hair: "#2f2019", style: "bun", outfit: "coat", accent: "#8a4f9e", bg: ["#f3e8f7", "#dcc4e6"], glasses: true, noSteth: true };
+LOOKS.rohit = { skin: "#bd8660", shade: "#a06e4c", hair: "#232020", style: "short", outfit: "coat", accent: "#4f5d75", bg: ["#e8ebf1", "#c9d0dd"], glasses: true, noSteth: true };
 const fallback = LOOKS.ananya;
 const lookOf = (id: string) => LOOKS[id] ?? fallback;
 
